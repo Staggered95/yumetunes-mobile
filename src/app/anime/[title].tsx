@@ -101,37 +101,36 @@ export default function AnimePage() {
       contentContainerStyle={{ paddingBottom: 40 }}
     >
       {/* HERO HEADER */}
-      <View className="bg-background-secondary pb-5 rounded-b-2xl">
-        {/* Full-Bleed Slightly Blurred Cover Art */}
-        <View className="relative h-64 w-full overflow-hidden bg-background-primary rounded-b-2xl">
-          {heroCoverUrl ? (
-            <Image
-              source={{ uri: heroCoverUrl }}
-              blurRadius={5}
-              className="absolute inset-0"
-              resizeMode="cover"
-            />
-          ) : (
-            <View className="flex-1 items-center justify-center">
-              <Feather name="music" size={48} color={colors["--txt-muted"]} />
-            </View>
-          )}
-
-          {/* Bottom Scrim Gradient for Text Readability */}
-          <View pointerEvents="none" className="absolute inset-0">
-            <Svg width="100%" height="100%">
-              <Defs>
-                <LinearGradient id="anime-hero-grad" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="35%" stopColor="#000000" stopOpacity="0" />
-                  <Stop offset="100%" stopColor="#000000" stopOpacity="0.88" />
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill="url(#anime-hero-grad)" />
-            </Svg>
+      <View className="relative h-70 w-full overflow-hidden rounded-b-2xl bg-background-primary">
+        {heroCoverUrl ? (
+          <Image
+            source={{ uri: heroCoverUrl }}
+            blurRadius={5}
+            className="absolute inset-0"
+            resizeMode="cover"
+          />
+        ) : (
+          <View className="flex-1 items-center justify-center">
+            <Feather name="music" size={48} color={colors["--txt-muted"]} />
           </View>
+        )}
 
-          {/* Bottom-Left Title */}
-          <View className="z-10 flex-1 justify-end p-5">
+        {/* Bottom Scrim Gradient for Text Readability */}
+        <View pointerEvents="none" className="absolute inset-0">
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="anime-hero-grad" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="35%" stopColor="#000000" stopOpacity="0" />
+                <Stop offset="100%" stopColor="#000000" stopOpacity="0.88" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#anime-hero-grad)" />
+          </Svg>
+        </View>
+
+        {/* Bottom-Left Title + Bottom-Right Compact Actions */}
+        <View className="z-10 flex-1 flex-row items-end justify-between gap-3 p-5">
+          <View className="flex-1">
             <Text className="mb-1 text-[10px] font-bold uppercase tracking-[0.35em] text-accent-primary">
               Anime Series
             </Text>
@@ -142,33 +141,30 @@ export default function AnimePage() {
               {title}
             </Text>
           </View>
-        </View>
 
-        {/* Action Bar: Left & Right Ends */}
-        {songs.length > 0 && (
-          <View className="flex-row items-center justify-between px-4 pt-4">
-            <Pressable
-              onPress={() => playQueue(songs, 0)}
-              style={{ elevation: 6 }}
-              accessibilityLabel="Play all"
-              className="flex-row items-center gap-2 rounded-full bg-accent-primary px-6 py-3 active:scale-95"
-            >
-              <Ionicons
-                name="play"
-                size={18}
-                color={colors["--bg-primary"]}
+          {songs.length > 0 && (
+            <View className="flex-row items-center gap-2.5 pb-0.5">
+              <Pressable
+                onPress={() => playQueue(songs, 0)}
+                style={{ elevation: 6 }}
+                accessibilityLabel="Play all"
+                className="h-11 w-16 items-center justify-center rounded-full bg-accent-primary active:scale-95"
+              >
+                <Ionicons
+                  name="play"
+                  size={20}
+                  color={colors["--bg-primary"]}
+                  style={{ marginLeft: 2 }}
+                />
+              </Pressable>
+
+              <ShuffleButton
+                variant="compact"
+                onPress={() => playShuffledQueue(songs)}
               />
-              <Text className="text-xs font-black uppercase tracking-widest text-background-primary">
-                Play All
-              </Text>
-            </Pressable>
-
-            <ShuffleButton
-              variant="action"
-              onPress={() => playShuffledQueue(songs)}
-            />
-          </View>
-        )}
+            </View>
+          )}
+        </View>
       </View>
 
       {/* SEASON TRACKLISTS */}

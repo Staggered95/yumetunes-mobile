@@ -5,7 +5,7 @@ import { useSongs } from "@/context/SongContext";
 import { useTheme } from "@/context/ThemeContext";
 
 interface ShuffleButtonProps {
-  variant?: "bottomplayer" | "fullscreen" | "action";
+  variant?: "bottomplayer" | "fullscreen" | "action" | "compact";
   className?: string;
   onPress?: () => void;
 }
@@ -32,6 +32,19 @@ export default function ShuffleButton({
         <Text className="text-[11px] font-bold uppercase tracking-widest text-text-primary">
           Shuffle Play
         </Text>
+      </Pressable>
+    );
+  }
+
+  // VARIANT 1B: COMPACT HERO ICON (Matches small circular Play button)
+  if (variant === "compact") {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityLabel="Shuffle play"
+        className={`h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/50 active:scale-95 ${className}`}
+      >
+        <Feather name="shuffle" size={18} color="#ffffff" />
       </Pressable>
     );
   }
