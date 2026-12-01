@@ -104,65 +104,56 @@ export default function HeroCarousel({ dbBanners = [] }: HeroCarouselProps) {
 
           return (
             <Pressable
-              key={b.id}
-              onPress={() => {
-                if (b.target_url) router.push(b.target_url as Href);
-              }}
-              style={{ width: carouselWidth }}
-              className="relative h-60 justify-end p-5"
-            >
-              {imageUrl && (
-                <Image
-                  source={{ uri: imageUrl }}
-                  className="absolute inset-0 h-full w-full"
-                  resizeMode="cover"
-                />
-              )}
+  key={b.id}
+  onPress={() => {
+    if (b.target_url) router.push(b.target_url as Href);
+  }}
+  style={{ width: carouselWidth }}
+  className="relative h-60"
+>
+  {imageUrl && (
+    <Image
+      source={{ uri: imageUrl }}
+      className="absolute inset-0"
+      resizeMode="cover"
+    />
+  )}
 
-              {/* Theme Gradient Overlay */}
-              <View
-                pointerEvents="none"
-                className="absolute inset-0"
-              >
-                <Svg width="100%" height="100%">
-                  <Defs>
-                    <LinearGradient id={gradId} x1="0" y1="1" x2="0" y2="0">
-                      <Stop
-                        offset="0%"
-                        stopColor={gradientHex}
-                        stopOpacity="0.85"
-                      />
-                      <Stop
-                        offset="100%"
-                        stopColor={gradientHex}
-                        stopOpacity="0"
-                      />
-                    </LinearGradient>
-                  </Defs>
-                  <Rect width="100%" height="100%" fill={`url(#${gradId})`} />
-                </Svg>
-              </View>
+  {/* Theme Gradient Overlay */}
+  <View pointerEvents="none" className="absolute inset-0">
+    <Svg width="100%" height="100%">
+      <Defs>
+        <LinearGradient id={gradId} x1="0" y1="1" x2="0" y2="0">
+          <Stop offset="0%" stopColor={gradientHex} stopOpacity="0.85" />
+          <Stop offset="100%" stopColor={gradientHex} stopOpacity="0" />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${gradId})`} />
+    </Svg>
+  </View>
 
-              {/* Banner Copy */}
-              <View className="z-10 max-w-[85%] items-start gap-2 pb-2">
-                {Boolean(b.title) && (
-                  <Text
-                    className="text-3xl font-black leading-tight text-text-primary"
-                    numberOfLines={2}
-                  >
-                    {b.title}
-                  </Text>
-                )}
+  {/* Banner Copy (p-5 moved here) */}
+  <View className="z-10 flex-1 justify-end p-5">
+    <View className="max-w-[85%] items-start gap-2 pb-2">
+      {Boolean(b.title) && (
+        <Text
+          className="text-3xl font-black leading-tight text-text-primary"
+          numberOfLines={2}
+        >
+          {b.title}
+        </Text>
+      )}
 
-                {Boolean(b.subtitle) && (
-                  <View className="rounded-md border border-border bg-background-secondary/75 px-3 py-1">
-                    <Text className="text-[10px] font-bold uppercase tracking-widest text-text-primary">
-                      {b.subtitle}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </Pressable>
+      {Boolean(b.subtitle) && (
+        <View className="rounded-md border border-border bg-background-secondary/75 px-3 py-1">
+          <Text className="text-[10px] font-bold uppercase tracking-widest text-text-primary">
+            {b.subtitle}
+          </Text>
+        </View>
+      )}
+    </View>
+  </View>
+</Pressable>
           );
         })}
       </ScrollView>
