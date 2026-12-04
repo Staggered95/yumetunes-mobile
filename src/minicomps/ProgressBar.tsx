@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { PanResponder, Text, View } from "react-native";
-import { usePlayback } from "@/context/PlaybackContext";
+import { usePlayback, usePlaybackProgress } from "@/context/PlaybackContext";
 import { formatDuration } from "@/utils";
 
 interface ProgressBarProps {
@@ -8,7 +8,8 @@ interface ProgressBarProps {
 }
 
 export default function ProgressBar({ variant = "bottom" }: ProgressBarProps) {
-  const { currentTime, duration, seekTo } = usePlayback();
+  const { seekTo } = usePlayback();
+  const { currentTime, duration } = usePlaybackProgress();
   const [barWidth, setBarWidth] = useState(0);
   const [scrubTime, setScrubTime] = useState<number | null>(null);
 

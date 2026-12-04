@@ -25,11 +25,7 @@ export default function BottomPlayer({ onExpand }: BottomPlayerProps) {
   const coverUrl = getMediaUrl(currentSong.cover_path, "image", 160);
 
   return (
-    <View
-      className={`border-t border-border bg-background-secondary ${
-        isBuffering ? "opacity-80" : "opacity-100"
-      }`}
-    >
+    <View className="border-t border-border bg-background-secondary">
       {/* Top Edge-to-Edge Progress Bar */}
       <View className="-mt-1.5">
         <ProgressBar variant="bottom" />

@@ -13,9 +13,10 @@ import {
   useAudioPlayer,
   useAudioPlayerStatus,
 } from "expo-audio";
-
 import Constants, { ExecutionEnvironment } from "expo-constants";
-const IS_EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+const IS_EXPO_GO =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 interface PositionSnapshot {
   currentTime: number;
@@ -26,8 +27,6 @@ interface PlaybackContextValue {
   isPlaying: boolean;
   isBuffering: boolean;
   isLoaded: boolean;
-  currentTime: number;
-  duration: number;
   volume: number;
   endedCount: number;
   playSong: (url: string, metadata?: AudioMetadata) => void;
@@ -38,9 +37,18 @@ interface PlaybackContextValue {
   getPositionSnapshot: () => PositionSnapshot;
 }
 
+interface PlaybackProgressContextValue {
+  currentTime: number;
+  duration: number;
+}
+
 const PlaybackContext = createContext<PlaybackContextValue | undefined>(
   undefined
 );
+
+const PlaybackProgressContext = createContext<
+  PlaybackProgressContextValue | undefined
+>(undefined);
 
 export const PlaybackProvider = ({
   children,
@@ -85,8 +93,11 @@ export const PlaybackProvider = ({
         player.volume = volume;
         player.play();
 
-        // Activates lock screen notification metadata (full effect in Dev Build)
-        if (!IS_EXPO_GO && metadata && typeof player.setActiveForLockScreen === "function") {
+        if (
+          !IS_EXPO_GO &&
+          metadata &&
+          typeof player.setActiveForLockScreen === "function"
+        ) {
           try {
             player.setActiveForLockScreen(true, metadata, {
               showSeekForward: true,
@@ -117,7 +128,10 @@ export const PlaybackProvider = ({
 
   const seekTo = useCallback(
     async (seconds: number) => {
-      const clamped = Math.max(0, Math.min(seconds, player.duration || seconds));
+      const clamped = Math.max(
+        0,
+        Math.min(seconds, player.duration || seconds)
+      );
       await player.seekTo(clamped);
     },
     [player]
@@ -140,13 +154,11 @@ export const PlaybackProvider = ({
     [player]
   );
 
-  const values = useMemo<PlaybackContextValue>(
+  const playbackValues = useMemo<PlaybackContextValue>(
     () => ({
       isPlaying: status.playing,
       isBuffering: status.isBuffering,
       isLoaded: status.isLoaded,
-      currentTime: status.currentTime,
-      duration: status.duration,
       volume,
       endedCount,
       playSong,
@@ -160,8 +172,6 @@ export const PlaybackProvider = ({
       status.playing,
       status.isBuffering,
       status.isLoaded,
-      status.currentTime,
-      status.duration,
       volume,
       endedCount,
       playSong,
@@ -173,9 +183,19 @@ export const PlaybackProvider = ({
     ]
   );
 
+  const progressValues = useMemo<PlaybackProgressContextValue>(
+    () => ({
+      currentTime: status.currentTime,
+      duration: status.duration,
+    }),
+    [status.currentTime, status.duration]
+  );
+
   return (
-    <PlaybackContext.Provider value={values}>
-      {children}
+    <PlaybackContext.Provider value={playbackValues}>
+      <PlaybackProgressContext.Provider value={progressValues}>
+        {children}
+      </PlaybackProgressContext.Provider>
     </PlaybackContext.Provider>
   );
 };
@@ -184,6 +204,14 @@ export const usePlayback = () => {
   const context = useContext(PlaybackContext);
   if (!context) {
     throw new Error("usePlayback must be inside PlaybackProvider");
+  }
+  return context;
+};
+
+export const usePlaybackProgress = () => {
+  const context = useContext(PlaybackProgressContext);
+  if (!context) {
+    throw new Error("usePlaybackProgress must be inside PlaybackProvider");
   }
   return context;
 };
