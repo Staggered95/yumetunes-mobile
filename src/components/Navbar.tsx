@@ -35,7 +35,6 @@ export default function Navbar() {
         <View className="h-16 flex-row items-center justify-between gap-3 px-4">
           {/* Brand */}
           <Pressable
-            onPress={() => router.navigate("/" as Href)}
             className="flex-row items-center gap-2.5"
           >
             <Logo size={40} />

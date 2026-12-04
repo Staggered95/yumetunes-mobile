@@ -16,12 +16,12 @@ export interface ThemeFamily {
 export const THEME_FAMILIES: ThemeFamily[] = [
   { id: "default", label: "Default (Purple)", color: "#9D5CFA", isFree: true },
   { id: "gruvbox", label: "Gruvbox", color: "#d3869b", isFree: true },
-  { id: "nord", label: "Nord (Icy)", color: "#88C0D0", isFree: true },
-  { id: "dracula", label: "Dracula", color: "#bd93f9", isFree: false },
-  { id: "everforest", label: "Everforest", color: "#a7c080", isFree: false },
-  { id: "crimson", label: "Crimson", color: "#e63946", isFree: false },
-  { id: "solar", label: "Solar", color: "#e9c46a", isFree: false },
-  { id: "ocean", label: "Ocean", color: "#0ea5e9", isFree: false },
+  // { id: "nord", label: "Nord (Icy)", color: "#88C0D0", isFree: true },
+  // { id: "dracula", label: "Dracula", color: "#bd93f9", isFree: false },
+  // { id: "everforest", label: "Everforest", color: "#a7c080", isFree: false },
+  // { id: "crimson", label: "Crimson", color: "#e63946", isFree: false },
+  // { id: "solar", label: "Solar", color: "#e9c46a", isFree: false },
+  // { id: "ocean", label: "Ocean", color: "#0ea5e9", isFree: false },
 ];
 
 const STORAGE_KEYS = {
