@@ -10,7 +10,7 @@ import ShuffleButton from '../../minicomps/ShuffleButton';
 import type { Song } from '../../types/song';
 
 const SKELETON_INITIAL = Array.from({ length: 12 }, (_, i) => i);
-const SKELETON_APPEND = Array.from({ length: 4 }, (_, i) => i);
+const SKELETON_APPEND = Array.from({ length: 3 }, (_, i) => i); // or 6
 
 const GenrePage: React.FC = () => {
   const { genreName: rawGenreName } = useLocalSearchParams<{
@@ -56,9 +56,9 @@ const GenrePage: React.FC = () => {
     return (
       <View className="flex-1 bg-background-primary px-4 pt-16">
         <View className="h-10 w-56 bg-border/40 rounded-lg mb-8 opacity-60" />
-        <View className="flex-row flex-wrap gap-4">
+        <View className="flex-row flex-wrap gap-3.5">
           {SKELETON_INITIAL.map((i) => (
-            <View key={`ghost-${i}`} className="w-[47%]">
+            <View key={`ghost-${i}`} className="w-[30.5%]">
               <SkeletonCard shape="responsive_square" />
             </View>
           ))}
@@ -72,12 +72,12 @@ const GenrePage: React.FC = () => {
       data={songs}
       keyExtractor={(item, index) => `genre-song-${item.id}-${index}`}
       renderItem={renderSong}
-      numColumns={2}
+      numColumns={3}
       className="flex-1 bg-background-primary"
       columnWrapperStyle={{ gap: 14, marginBottom: 14 }}
       contentContainerStyle={{
         paddingHorizontal: 16,
-        paddingTop: 64,
+        paddingTop: 20,
         paddingBottom: 128,
       }}
       showsVerticalScrollIndicator={false}
@@ -119,9 +119,9 @@ const GenrePage: React.FC = () => {
       ListFooterComponent={
         <>
           {loading && songs.length > 0 && (
-            <View className="flex-row flex-wrap gap-4 mt-2">
+            <View className="flex-row flex-wrap gap-3.5 mt-2">
               {SKELETON_APPEND.map((i) => (
-                <View key={`append-${i}`} className="w-[47%]">
+                <View key={`append-${i}`} className="w-[30.5%]">
                   <SkeletonCard shape="responsive_square" />
                 </View>
               ))}

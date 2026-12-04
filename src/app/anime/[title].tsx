@@ -105,7 +105,7 @@ export default function AnimePage() {
         {heroCoverUrl ? (
           <Image
             source={{ uri: heroCoverUrl }}
-            blurRadius={5}
+            blurRadius={8}
             className="absolute inset-0"
             resizeMode="cover"
           />

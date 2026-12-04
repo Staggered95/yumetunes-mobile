@@ -23,6 +23,14 @@ function walk(dir) {
           console.log(`Patched ${fullPath}`);
         }
       }
+    } else if (entry.name === "color-mix.js") {
+      const content = fs.readFileSync(fullPath, "utf8");
+      const target = "const args = [...resolved];";
+      const replacement = "const args = resolved.filter((v) => v != null);";
+      if (content.includes(target)) {
+        fs.writeFileSync(fullPath, content.replace(target, replacement), "utf8");
+        console.log(`Patched ${fullPath}`);
+      }
     }
   }
 }

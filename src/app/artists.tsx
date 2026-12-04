@@ -32,7 +32,7 @@ const ArtistListPage: React.FC = () => {
         onPress={() => router.push(`/artist/${encodeURIComponent(item.name)}`)}
         className="flex-1 items-center mb-8 px-2 active:opacity-80"
       >
-        <View className="w-32 h-32 rounded-full overflow-hidden mb-3 border-2 border-transparent bg-border/20">
+        <View className="w-40 h-40 rounded-full overflow-hidden mb-3 border-2 border-transparent bg-border/20">
           <Image
             source={{ uri: getMediaUrl(item.profile_pic) }}
             className="w-full h-full"
@@ -84,7 +84,7 @@ const ArtistListPage: React.FC = () => {
       className="flex-1 bg-background-primary"
       contentContainerStyle={{
         paddingHorizontal: 12,
-        paddingTop: 64,
+        paddingTop: 20,
         paddingBottom: 128,
       }}
       showsVerticalScrollIndicator={false}

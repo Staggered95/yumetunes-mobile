@@ -82,3 +82,19 @@ export const THEMES: Record<ThemeName, Record<string, string>> = {
     "--bdr-hover": "#bdae93",
   },
 };
+
+const hexToRgbChannels = (hex: string): string => {
+  const clean = hex.replace("#", "");
+  const num = parseInt(clean, 16);
+  return `${(num >> 16) & 255} ${(num >> 8) & 255} ${num & 255}`;
+};
+
+// Pre-computed once at startup for NativeWind opacity modifiers (e.g. text-text-primary/20)
+export const THEME_VARS = Object.fromEntries(
+  Object.entries(THEMES).map(([themeName, vars]) => [
+    themeName,
+    Object.fromEntries(
+      Object.entries(vars).map(([key, hex]) => [key, hexToRgbChannels(hex)])
+    ),
+  ])
+) as Record<ThemeName, Record<string, string>>;

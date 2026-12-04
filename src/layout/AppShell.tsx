@@ -16,7 +16,7 @@ export default function AppShell() {
   const { colors, themeMode } = useTheme();
 
   return (
-    <View className="flex-1 bg-background-primary">
+    <View className="flex-1 bg-background-primary will-change-variable">
       <StatusBar
         barStyle={themeMode === "dark" ? "light-content" : "dark-content"}
       />
