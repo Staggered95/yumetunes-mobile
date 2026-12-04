@@ -1,56 +1,114 @@
-# Welcome to your Expo app 👋
+<div align="center">
+  <img src="./assets/images/android-icon-monochrome.png" alt="YumeTunes Logo" width="110" />
+  <h1>YumeTunes Mobile</h1>
+  <p>A native Android anime music streaming client built with React Native, Expo, and TypeScript.</p>
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+  <p>
+    <img src="https://img.shields.io/badge/React_Native-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React Native" />
+    <img src="https://img.shields.io/badge/Expo-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo" />
+    <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/NativeWind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="NativeWind" />
+  </p>
+</div>
 
-## Get started
+---
 
-1. Install dependencies
+## Screenshots
 
-   ```bash
-   npm install
-   ```
+<div align="center">
+  <table>
+    <tr>
+      <td align="center">
+        <img src="./assets/screenshots/dashboard.jpg" alt="Dashboard" width="230" /><br />
+        <b>Dashboard</b>
+      </td>
+      <td align="center">
+        <img src="./assets/screenshots/now_playing_song_fullscreen.jpg" alt="Fullscreen Player" width="230" /><br />
+        <b>Fullscreen Player</b>
+      </td>
+      <td align="center">
+        <img src="./assets/screenshots/lyrics_of_playing_song.jpg" alt="Live Lyrics" width="230" /><br />
+        <b>Live Lyrics</b>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <img src="./assets/screenshots/search_results.jpg" alt="Search" width="230" /><br />
+        <b>Search</b>
+      </td>
+      <td align="center">
+        <img src="./assets/screenshots/user_playlists.jpg" alt="Playlists" width="230" /><br />
+        <b>Playlists & Library</b>
+      </td>
+      <td align="center">
+        <img src="./assets/screenshots/user_profile.jpg" alt="User Profile" width="230" /><br />
+        <b>User Profile</b>
+      </td>
+    </tr>
+  </table>
+</div>
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## Features
 
-In the output, you'll find options to open the app in a
+- **Background Audio Playback** — Continuous streaming with `expo-audio` foreground media service, mini bottom player, fullscreen player, shuffle, and queue controls.
+- **Synchronized Live Lyrics** — Real-time parsed lyrics view synced to the active track.
+- **Catalog & Discovery** — Browse by Anime, Artist, and Genre, plus instant search with autocomplete.
+- **Personal Library** — Create and manage custom playlists, like songs, and customize your user profile and settings.
+- **Authentication** — Native Google Sign-In (`@react-native-google-signin/google-signin`) and email/password auth with encrypted token storage via `expo-secure-store`.
+- **Polished UI** — Dynamic theme switching, custom `react-native-reanimated` splash screen handoff, skeleton loaders, action sheets, and an in-app contact form.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Tech Stack
 
-## Get a fresh project
+| Category | Technologies |
+| :--- | :--- |
+| **Core** | React Native, Expo (SDK), Expo Router (typed routes), TypeScript |
+| **Styling & Motion** | NativeWind (Tailwind CSS), `react-native-reanimated`, `expo-image` |
+| **Audio & Storage** | `expo-audio`, `expo-secure-store` |
+| **Data & Networking** | TanStack React Query, Axios |
+| **Auth** | `@react-native-google-signin/google-signin` |
 
-When you're ready, run:
+---
+
+## Download (Android)
+
+Grab the latest signed APK from the **[Releases](../../releases)** page:
+
+- **`arm64-v8a`** — Recommended for almost all modern Android phones
+- **`armeabi-v7a`** — Older 32-bit Android devices
+- **`x86_64` / `x86`** — Emulators and select tablets/Chromebooks
+
+---
+
+## Local Development
 
 ```bash
-npm run reset-project
+# 1. Install dependencies
+npm install
+
+# 2. Generate native Android project
+npx expo prebuild --platform android
+
+# 3. Run the development build (required for native modules like Google Sign-In)
+npx expo run:android
+
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+### Building Release APKs
 
-### Other setup steps
+Release builds are configured with ABI splits and R8 minification in `android/app/build.gradle`:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+cd android
+./gradlew assembleRelease
 
-## Learn more
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Signed per-ABI APKs are generated in `android/app/build/outputs/apk/release/`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+---
+Thank You for visiting!
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
