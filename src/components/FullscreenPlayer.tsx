@@ -20,6 +20,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import type { SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlayback } from "@/context/PlaybackContext";
 import { useSongs } from "@/context/SongContext";
@@ -34,6 +35,8 @@ import { getMediaUrl, parseLRC } from "@/utils";
 
 interface FullscreenPlayerProps {
   isOpen: boolean;
+  isDragging: boolean;
+  translateY: SharedValue<number>;
   onClose: () => void;
   song: Song | null;
 }
@@ -44,6 +47,8 @@ const SHEET_SPRING = { damping: 24, stiffness: 220, mass: 0.85 };
 
 export default function FullscreenPlayer({
   isOpen,
+  isDragging,
+  translateY: playerTranslateY,
   onClose,
   song,
 }: FullscreenPlayerProps) {
@@ -70,7 +75,6 @@ export default function FullscreenPlayer({
   screenHeightRef.current = screenHeight;
   const sheetStartYRef = useRef(collapsedY);
 
-  const playerTranslateY = useSharedValue(isOpen ? 0 : screenHeight);
   const sheetTranslateY = useSharedValue(collapsedY);
   const coverScale = useSharedValue(isPlaying ? 1 : 0.92);
 
@@ -80,6 +84,11 @@ export default function FullscreenPlayer({
 
   // Open / close entrance animation
   useEffect(() => {
+    if (isDragging) {
+      setShouldRender(true);
+      return;
+    }
+
     if (isOpen) {
       setShouldRender(true);
       playerTranslateY.value = withSpring(0, OPEN_SPRING);
@@ -89,7 +98,7 @@ export default function FullscreenPlayer({
       const timer = setTimeout(() => setShouldRender(false), 250);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, screenHeight, playerTranslateY]);
+  }, [isOpen, isDragging, screenHeight, playerTranslateY]);
 
   // Cover art scale feedback on play/pause
   useEffect(() => {

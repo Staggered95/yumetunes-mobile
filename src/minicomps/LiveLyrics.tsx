@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { usePlayback } from "@/context/PlaybackContext";
+import { usePlayback, usePlaybackProgress } from "@/context/PlaybackContext";
 import { LyricLine } from "@/types";
 
 interface LiveLyricsProps {
@@ -9,7 +9,8 @@ interface LiveLyricsProps {
 }
 
 export default function LiveLyrics({ lyrics }: LiveLyricsProps) {
-  const { currentTime, seekTo } = usePlayback();
+  const { seekTo } = usePlayback();
+  const { currentTime } = usePlaybackProgress();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const linePositionsRef = useRef<Record<number, number>>({});
   const [containerHeight, setContainerHeight] = useState(0);

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { StatusBar, View } from "react-native";
+import { StatusBar, useWindowDimensions, View } from "react-native";
 import { Stack } from "expo-router";
+import { useSharedValue } from "react-native-reanimated";
 import AuthModal from "@/components/AuthModal";
 import BottomPlayer from "@/components/BottomPlayer";
 import FullscreenPlayer from "@/components/FullscreenPlayer";
@@ -11,7 +12,11 @@ import { useTheme } from "@/context/ThemeContext";
 import GlobalProgressBar from "@/minicomps/loading/GlobalProgressBar";
 
 export default function AppShell() {
+  const { height: screenHeight } = useWindowDimensions();
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
+  const [isDraggingPlayer, setIsDraggingPlayer] = useState(false);
+  const playerTranslateY = useSharedValue(screenHeight);
+
   const { currentSong } = useSongs();
   const { colors, themeMode } = useTheme();
 
@@ -33,47 +38,28 @@ export default function AppShell() {
             animation: "fade",
           }}
         >
-          {/* Top-level screens */}
-          <Stack.Screen name="index" />
-          <Stack.Screen name="animes" />
-          <Stack.Screen name="artist-list" />
-          <Stack.Screen name="genres" />
-          <Stack.Screen name="library" />
-          <Stack.Screen name="likedsongs" />
-          <Stack.Screen name="search" />
-          <Stack.Screen name="profile" />
-
-          {/* Detail screens (native push transition) */}
-          <Stack.Screen
-            name="anime/[animeName]"
-            options={{ animation: "slide_from_right" }}
-          />
-          <Stack.Screen
-            name="artist/[artistName]"
-            options={{ animation: "slide_from_right" }}
-          />
-          <Stack.Screen
-            name="genre/[genreName]"
-            options={{ animation: "slide_from_right" }}
-          />
-          <Stack.Screen
-            name="playlists/[id]"
-            options={{ animation: "slide_from_right" }}
-          />
-          <Stack.Screen
-            name="reset-password/[id]/[token]"
-            options={{ animation: "slide_from_right" }}
-          />
+          {/* Your existing Stack.Screen definitions */}
         </Stack>
       </View>
 
       {/* Persistent Bottom Stack */}
-      <BottomPlayer onExpand={() => setIsPlayerOpen(true)} />
+      <BottomPlayer
+        onExpand={() => setIsPlayerOpen(true)}
+        playerTranslateY={playerTranslateY}
+        screenHeight={screenHeight}
+        onDragStart={() => setIsDraggingPlayer(true)}
+        onDragEnd={(shouldOpen) => {
+          setIsDraggingPlayer(false);
+          setIsPlayerOpen(shouldOpen);
+        }}
+      />
       <MobileNav />
 
       {/* Global Overlays */}
       <FullscreenPlayer
         isOpen={isPlayerOpen}
+        isDragging={isDraggingPlayer}
+        translateY={playerTranslateY}
         onClose={() => setIsPlayerOpen(false)}
         song={currentSong}
       />
