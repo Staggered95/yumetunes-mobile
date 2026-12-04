@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Keyboard, Modal, Pressable, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Href, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +21,11 @@ export default function Navbar() {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
+  const closeSearch = () => {
+    Keyboard.dismiss();
+    setIsMobileSearchOpen(false);
+  };
+
   return (
     <>
       <View
@@ -28,86 +33,88 @@ export default function Navbar() {
         className="z-40 border-b border-border bg-background-primary"
       >
         <View className="h-16 flex-row items-center justify-between gap-3 px-4">
-          {isMobileSearchOpen ? (
-            <View className="flex-1 flex-row items-center gap-2">
-              <Pressable
-                onPress={() => setIsMobileSearchOpen(false)}
-                hitSlop={8}
-                className="p-1.5"
-              >
-                <Feather
-                  name="chevron-left"
-                  size={24}
-                  color={colors["--txt-secondary"]}
-                />
-              </Pressable>
+          {/* Brand */}
+          <Pressable
+            onPress={() => router.navigate("/" as Href)}
+            className="flex-row items-center gap-2.5"
+          >
+            <Logo size={40} />
+            <Text className="text-xl font-black tracking-tighter text-text-primary">
+              YumeTunes
+            </Text>
+          </Pressable>
 
-              <View className="flex-1">
-                <SearchAutocomplete
-                  autoFocus
-                  onSelectComplete={() => setIsMobileSearchOpen(false)}
-                />
-              </View>
-            </View>
-          ) : (
-            <>
-              {/* Brand */}
-              <Pressable
-                onPress={() => router.navigate("/" as Href)}
-                className="flex-row items-center gap-2.5"
-              >
-                <Logo size={40} />
-                <Text className="text-xl font-black tracking-tighter text-text-primary">
-                  YumeTunes
-                </Text>
-              </Pressable>
+          {/* Right Controls */}
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={() => setIsMobileSearchOpen(true)}
+              hitSlop={8}
+              className="p-2"
+            >
+              <Feather
+                name="search"
+                size={22}
+                color={colors["--txt-secondary"]}
+              />
+            </Pressable>
 
-              {/* Right Controls */}
+            {isCheckingAuth ? (
+              <View className="h-10 w-10 rounded-full bg-background-active" />
+            ) : !isLoggedIn ? (
               <View className="flex-row items-center gap-2">
                 <Pressable
-                  onPress={() => setIsMobileSearchOpen(true)}
-                  hitSlop={8}
-                  className="p-2"
+                  onPress={() => openAuthModal("login")}
+                  className="px-2 py-2"
                 >
-                  <Feather
-                    name="search"
-                    size={22}
-                    color={colors["--txt-secondary"]}
-                  />
+                  <Text className="text-sm font-bold text-text-secondary">
+                    Log In
+                  </Text>
                 </Pressable>
-
-                {isCheckingAuth ? (
-                  <View className="h-10 w-10 rounded-full bg-background-active" />
-                ) : !isLoggedIn ? (
-                  <View className="flex-row items-center gap-2">
-                    <Pressable
-                      onPress={() => openAuthModal("login")}
-                      className="px-2 py-2"
-                    >
-                      <Text className="text-sm font-bold text-text-secondary">
-                        Log In
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => openAuthModal("register")}
-                      className="rounded-full bg-accent-primary px-4 py-2 active:opacity-85"
-                    >
-                      <Text className="text-xs font-bold text-background-primary">
-                        Sign Up
-                      </Text>
-                    </Pressable>
-                  </View>
-                ) : (
-                  <UserMenu
-                    user={userProfile}
-                    onLogoutClick={() => setIsLogoutModalOpen(true)}
-                  />
-                )}
+                <Pressable
+                  onPress={() => openAuthModal("register")}
+                  className="rounded-full bg-accent-primary px-4 py-2 active:opacity-85"
+                >
+                  <Text className="text-xs font-bold text-background-primary">
+                    Sign Up
+                  </Text>
+                </Pressable>
               </View>
-            </>
-          )}
+            ) : (
+              <UserMenu
+                user={userProfile}
+                onLogoutClick={() => setIsLogoutModalOpen(true)}
+              />
+            )}
+          </View>
         </View>
       </View>
+
+      {/* Full-width Search Overlay */}
+      <Modal
+        visible={isMobileSearchOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={closeSearch}
+      >
+        <View className="flex-1">
+          {/* Tap-anywhere-outside backdrop */}
+          <Pressable
+            onPress={closeSearch}
+            className="absolute inset-0 bg-black/30"
+          />
+
+          {/* Centered Search Header */}
+          <View
+            style={{ paddingTop: insets.top }}
+            className="border-b border-border bg-background-primary"
+          >
+            <View className="h-16 justify-center px-4">
+              <SearchAutocomplete autoFocus onSelectComplete={closeSearch} />
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <ConfirmDialog
         isOpen={isLogoutModalOpen}

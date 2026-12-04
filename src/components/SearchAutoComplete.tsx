@@ -52,7 +52,7 @@ export default function SearchAutocomplete({
 
   useEffect(() => {
     if (autoFocus) {
-      const t = setTimeout(() => inputRef.current?.focus(), 50);
+      const t = setTimeout(() => inputRef.current?.focus(), 100);
       return () => clearTimeout(t);
     }
   }, [autoFocus]);
@@ -90,17 +90,19 @@ export default function SearchAutocomplete({
     <View className="relative z-50 w-full">
       {/* Input Bar */}
       <View
-        className={`flex-row items-center rounded-full border px-3.5 py-2 ${
+        className={`h-11 flex-row items-center rounded-full border px-3.5 ${
           isFocused
             ? "border-accent-primary/50 bg-background-active"
             : "border-border bg-background-secondary"
         }`}
       >
-        <Feather
-          name="search"
-          size={18}
-          color={isFocused ? colors["--acc-primary"] : colors["--txt-muted"]}
-        />
+        <View className="w-6 items-center justify-center">
+          <Feather
+            name="search"
+            size={19}
+            color={isFocused ? colors["--acc-primary"] : colors["--txt-muted"]}
+          />
+        </View>
 
         <TextInput
           ref={inputRef}
@@ -113,24 +115,28 @@ export default function SearchAutocomplete({
           onBlur={() => setIsFocused(false)}
           onSubmitEditing={handleSubmit}
           returnKeyType="search"
+          textAlignVertical="center"
           placeholder="Search for songs, artists, or anime..."
           placeholderTextColor={colors["--txt-muted"]}
-          className="ml-2.5 flex-1 text-sm text-text-primary"
+          style={{ fontSize: 16, includeFontPadding: false, paddingVertical: 0 }}
+          className="mx-1 h-full flex-1 py-0 text-text-primary"
         />
 
-        {query.length > 0 && (
-          <Pressable
-            onPress={() => {
-              setQuery("");
-              setResults([]);
-              setShowDropdown(false);
-            }}
-            hitSlop={8}
-            className="ml-1 p-0.5"
-          >
-            <Feather name="x" size={16} color={colors["--txt-muted"]} />
-          </Pressable>
-        )}
+        {/* Fixed-width right slot balances the left icon so text stays dead-center */}
+        <View className="w-6 items-center justify-center">
+          {query.length > 0 && (
+            <Pressable
+              onPress={() => {
+                setQuery("");
+                setResults([]);
+                setShowDropdown(false);
+              }}
+              hitSlop={8}
+            >
+              <Feather name="x" size={18} color={colors["--txt-muted"]} />
+            </Pressable>
+          )}
+        </View>
       </View>
 
       {/* Results Dropdown */}
