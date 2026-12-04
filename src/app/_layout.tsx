@@ -1,7 +1,8 @@
 import "../global.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
+import AnimatedSplash from "@/components/AnimationSplash";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AppShell from "@/layout/AppShell";
 import { AuthProvider } from "@/context/AuthContext";
@@ -34,6 +35,7 @@ export default function RootLayout() {
     GravitasOne: require("../../assets/fonts/GravitasOne-Regular.ttf"),
     Playwrite: require("../../assets/fonts/Playwrite-Regular.ttf"),
   });
+  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -66,7 +68,9 @@ export default function RootLayout() {
             </PlaylistProvider>
           </UserProvider>
         </AuthProvider>
-      
+      {showSplash && (
+        <AnimatedSplash onFinish={() => setShowSplash(false)} />
+      )}
     </SafeAreaProvider>
     </QueryClientProvider>
   );
