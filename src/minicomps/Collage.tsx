@@ -10,7 +10,7 @@ interface CollageProps {
 
 export default function Collage({ covers }: CollageProps) {
   const { colors } = useTheme();
-  const validCovers = (covers ?? []).filter(Boolean);
+  const validCovers = Array.from(new Set((covers ?? []).filter(Boolean)));
   const count = validCovers.length;
 
   // STATE 1: EMPTY STATE
@@ -22,27 +22,33 @@ export default function Collage({ covers }: CollageProps) {
     );
   }
 
-  // STATE 2: 2x2 GRID (4 or more covers)
+  // STATE 2: 2x2 GRID (4 or more unique covers)
   if (count >= 4) {
+    const tiles = validCovers.slice(0, 4).map((path) => ({
+      path,
+      uri: getMediaUrl(path, "image", 240),
+    }));
+
     return (
-      <View className="aspect-square w-full flex-row flex-wrap overflow-hidden bg-background-primary">
-        {validCovers.slice(0, 4).map((path, idx) => {
-          const uri = getMediaUrl(path, "image", 240);
-          return (
-            <View
-              key={`${path}-${idx}`}
-              className="h-1/2 w-1/2 border-[0.5px] border-border/40 bg-background-active"
-            >
-              {uri ? (
-                <Image
-                  source={{ uri }}
-                  className="h-full w-full"
-                  resizeMode="cover"
-                />
-              ) : null}
-            </View>
-          );
-        })}
+      <View className="aspect-square w-full gap-[1px] overflow-hidden bg-background-primary">
+        {[0, 2].map((rowStart) => (
+          <View key={rowStart} className="flex-1 flex-row gap-[1px]">
+            {tiles.slice(rowStart, rowStart + 2).map((tile, idx) => (
+              <View
+                key={`${tile.path}-${rowStart + idx}`}
+                className="flex-1 overflow-hidden bg-background-active"
+              >
+                {tile.uri ? (
+                  <Image
+                    source={{ uri: tile.uri }}
+                    className="h-full w-full"
+                    resizeMode="cover"
+                  />
+                ) : null}
+              </View>
+            ))}
+          </View>
+        ))}
       </View>
     );
   }

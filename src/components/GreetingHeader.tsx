@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useUser } from "@/context/UserContext";
+import SkeletonBox from "@/minicomps/loading/SkeletonBox";
 
 export interface HomeQuote {
   id?: number | string;
@@ -14,6 +16,7 @@ export interface HomeQuote {
 interface GreetingHeaderProps {
   isLoggedIn: boolean;
   dbQuotes?: HomeQuote[];
+  isLoading?: boolean;
 }
 
 const FALLBACK_QUOTES: Record<"special" | "normal", HomeQuote[]> = {
@@ -45,11 +48,14 @@ const getRandomQuote = (arr: HomeQuote[]) =>
 export default function GreetingHeader({
   isLoggedIn,
   dbQuotes = [],
+  isLoading = false,
 }: GreetingHeaderProps) {
   const { userProfile } = useUser();
   const [quote, setQuote] = useState<HomeQuote | null>(null);
 
   useEffect(() => {
+    if (isLoading) return;
+
     const activeQuotes = dbQuotes.filter((q) => q.is_active !== false);
     const targetType = isLoggedIn ? "special" : "normal";
 
@@ -61,9 +67,7 @@ export default function GreetingHeader({
     } else {
       setQuote(getRandomQuote(FALLBACK_QUOTES[targetType]));
     }
-  }, [isLoggedIn, dbQuotes]);
-
-  if (!quote) return <View className="min-h-[80px]" />;
+  }, [isLoggedIn, dbQuotes, isLoading]);
 
   return (
     <View className="w-full gap-3 px-4">
@@ -82,29 +86,46 @@ export default function GreetingHeader({
         )}
       </Text>
 
-      {/* Quote */}
-      <View className="flex-row items-start gap-2 opacity-90">
-        <Text className="font-serif text-2xl leading-none text-accent-primary">
-          &ldquo;
-        </Text>
-        <View className="flex-1 gap-1.5">
-          <Text className="text-sm font-medium italic leading-snug text-text-secondary">
-            {quote.quote_text}
-          </Text>
-          <View className="flex-row flex-wrap items-center gap-2">
-            <Text className="text-[11px] font-bold uppercase tracking-wider text-accent-primary">
-              — {quote.author}
-            </Text>
-            {Boolean(quote.anime) && (
-              <View className="rounded-md border border-border bg-background-secondary px-1.5 py-0.5">
-                <Text className="text-[10px] font-semibold tracking-wide text-text-muted">
-                  {quote.anime}
-                </Text>
-              </View>
-            )}
+      {/* Quote or Skeleton */}
+      {isLoading || !quote ? (
+        <View className="min-h-[48px] flex-row items-start gap-2">
+          <SkeletonBox className="mt-0.5 h-5 w-3 rounded-sm" />
+          <View className="flex-1 gap-2">
+            <SkeletonBox className="h-3.5 w-11/12 rounded-full" />
+            <SkeletonBox className="h-3.5 w-3/4 rounded-full" />
+            <View className="mt-0.5 flex-row items-center gap-2">
+              <SkeletonBox className="h-3 w-24 rounded-full" />
+              <SkeletonBox className="h-4 w-20 rounded-md" />
+            </View>
           </View>
         </View>
-      </View>
+      ) : (
+        <Animated.View
+          entering={FadeIn.duration(220)}
+          className="min-h-[48px] flex-row items-start gap-2 opacity-90"
+        >
+          <Text className="font-serif text-2xl leading-none text-accent-primary">
+            &ldquo;
+          </Text>
+          <View className="flex-1 gap-1.5">
+            <Text className="text-sm font-medium italic leading-snug text-text-secondary">
+              {quote.quote_text}
+            </Text>
+            <View className="flex-row flex-wrap items-center gap-2">
+              <Text className="text-[11px] font-bold uppercase tracking-wider text-accent-primary">
+                — {quote.author}
+              </Text>
+              {Boolean(quote.anime) && (
+                <View className="rounded-md border border-border bg-background-secondary px-1.5 py-0.5">
+                  <Text className="text-[10px] font-semibold tracking-wide text-text-muted">
+                    {quote.anime}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </View>
+        </Animated.View>
+      )}
     </View>
   );
 }

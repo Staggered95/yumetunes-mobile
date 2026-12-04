@@ -1,49 +1,65 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
-import { useRouter, type Href } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import api from '@/api/axios';
-import { useAuth } from '@/context/AuthContext';
-import type { ApiResponse, Playlist } from '@/types'
-import Collage from '@/minicomps/Collage';
-import PlaylistModal from '@/components/PlaylistModal';
-
-
+import React, { useCallback, useEffect, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { type Href, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import Animated, { FadeIn } from "react-native-reanimated";
+import api from "@/api/axios";
+import PlaylistModal from "@/components/PlaylistModal";
+import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
+import Collage from "@/minicomps/Collage";
+import SkeletonBox from "@/minicomps/loading/SkeletonBox";
+import type { ApiResponse, Playlist } from "@/types";
 
 const SKELETON_ITEMS = [1, 2, 3, 4, 5, 6];
 
 const LibraryPage: React.FC = () => {
   const router = useRouter();
   const { isLoggedIn } = useAuth();
+  const { colors } = useTheme();
 
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (!isLoggedIn) return;
+  const fetchLibrary = useCallback(
+    async (showSkeleton = true) => {
+      if (!isLoggedIn) {
+        setPlaylists([]);
+        setIsLoading(false);
+        return;
+      }
 
-    const fetchLibrary = async () => {
-      setIsLoading(true);
+      if (showSkeleton) setIsLoading(true);
       try {
-        const { data } = await api.get<ApiResponse<Playlist[]>>('/playlists');
+        const { data } = await api.get<ApiResponse<Playlist[]>>("/playlists");
         if (data.success) {
           setPlaylists(data.data || []);
         }
       } catch (error) {
-        console.error('❌ Error fetching library:', error);
+        console.error("❌ Error fetching library:", error);
       } finally {
         setIsLoading(false);
       }
-    };
+    },
+    [isLoggedIn]
+  );
 
+  useEffect(() => {
     fetchLibrary();
-  }, [isLoggedIn]);
+  }, [fetchLibrary]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await fetchLibrary(false);
+    setIsRefreshing(false);
+  };
 
   if (!isLoggedIn) {
     return (
       <View className="flex-1 items-center justify-center bg-background-primary px-6">
-        <Text className="text-text-secondary text-center text-base">
+        <Text className="text-center text-base text-text-secondary">
           Please log in to view your library.
         </Text>
       </View>
@@ -56,27 +72,40 @@ const LibraryPage: React.FC = () => {
         className="flex-1"
         contentContainerStyle={{
           paddingHorizontal: 16,
-          paddingTop: 64,
+          paddingTop: 20,
           paddingBottom: 128,
         }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors["--acc-primary"]}
+            colors={[colors["--acc-primary"]]}
+            progressBackgroundColor={colors["--bg-secondary"]}
+          />
+        }
       >
         {/* Header Section */}
         <View className="mb-8 gap-4">
           <View className="gap-1">
-            <Text className="text-4xl font-black tracking-tighter uppercase italic text-text-primary">
+            <Text className="text-4xl font-black uppercase italic tracking-tighter text-text-primary">
               Your Library
             </Text>
-            <Text className="text-text-muted text-xs font-bold tracking-widest uppercase">
-              {playlists.length + 1} Collections
-            </Text>
+            {isLoading ? (
+              <SkeletonBox className="mt-1 h-3.5 w-28 rounded-full" />
+            ) : (
+              <Text className="text-xs font-bold uppercase tracking-widest text-text-muted">
+                {playlists.length + 1} Collections
+              </Text>
+            )}
           </View>
 
           <Pressable
             onPress={() => setIsModalOpen(true)}
-            className="self-start px-5 py-3 bg-background-secondary active:bg-background-hover border border-border rounded-xl active:scale-95"
+            className="self-start rounded-xl border border-border bg-background-secondary px-5 py-3 active:scale-95 active:bg-background-hover"
           >
-            <Text className="text-accent-primary font-black text-xs uppercase tracking-widest">
+            <Text className="text-xs font-black uppercase tracking-widest text-accent-primary">
               + Create New Playlist
             </Text>
           </Pressable>
@@ -86,29 +115,36 @@ const LibraryPage: React.FC = () => {
           /* Skeleton Loader Grid */
           <View className="flex-row flex-wrap justify-between">
             {SKELETON_ITEMS.map((i) => (
-              <View key={i} className="w-[48%] mb-5 opacity-60">
-                <View className="aspect-square bg-background-secondary rounded-2xl border border-border mb-3" />
-                <View className="h-4 w-3/4 bg-background-secondary rounded" />
+              <View
+                key={i}
+                className="mb-4 w-[48%] rounded-3xl border border-border/50 bg-background-secondary/20 p-3"
+              >
+                <SkeletonBox className="mb-3 aspect-square w-full rounded-2xl" />
+                <SkeletonBox className="h-3.5 w-3/4 rounded-full" />
+                <SkeletonBox className="mt-2 h-2.5 w-1/2 rounded-full" />
               </View>
             ))}
           </View>
         ) : (
-          <View className="flex-row flex-wrap justify-between">
+          <Animated.View
+            entering={FadeIn.duration(220)}
+            className="flex-row flex-wrap justify-between"
+          >
             {/* 1. THE LIKED SONGS HERO CARD */}
             <Pressable
-              onPress={() => router.push('/likedsongs' as Href)}
-              className="w-[48%] mb-4 bg-background-secondary/20 p-3 rounded-3xl active:bg-background-hover border border-border/50"
+              onPress={() => router.push("/likedsongs" as Href)}
+              className="mb-4 w-[48%] rounded-3xl border border-border/50 bg-background-secondary/20 p-3 active:bg-background-hover"
             >
-              <View className="w-full aspect-square mb-3 rounded-2xl overflow-hidden bg-accent-primary items-center justify-center">
+              <View className="mb-3 aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-accent-primary">
                 <Ionicons name="heart" size={56} color="#000" />
               </View>
               <Text
                 numberOfLines={1}
-                className="font-black text-sm tracking-tight text-text-primary"
+                className="text-sm font-black tracking-tight text-text-primary"
               >
                 Liked Songs
               </Text>
-              <Text className="text-[10px] font-bold text-text-muted uppercase tracking-widest mt-1">
+              <Text className="mt-1 text-[10px] font-bold uppercase tracking-widest text-text-muted">
                 Special Collection
               </Text>
             </Pressable>
@@ -120,29 +156,32 @@ const LibraryPage: React.FC = () => {
                 onPress={() =>
                   router.push(`/playlist/${playlist.id}` as Href)
                 }
-                className="w-[48%] mb-4 bg-background-secondary/20 p-3 rounded-3xl active:bg-background-hover border border-border/50"
+                className="mb-4 w-[48%] rounded-3xl border border-border/50 bg-background-secondary/20 p-3 active:bg-background-hover"
               >
-                <View className="w-full aspect-square mb-3 rounded-2xl overflow-hidden bg-background-primary">
+                <View className="mb-3 aspect-square w-full overflow-hidden rounded-2xl bg-background-primary">
                   <Collage covers={playlist.auto_covers || []} />
                 </View>
                 <Text
                   numberOfLines={1}
-                  className="font-black text-sm tracking-tight text-text-primary"
+                  className="text-sm font-black tracking-tight text-text-primary"
                 >
                   {playlist.name}
                 </Text>
-                <Text className="text-[10px] font-bold text-text-muted uppercase tracking-widest mt-1">
+                <Text className="mt-1 text-[10px] font-bold uppercase tracking-widest text-text-muted">
                   {playlist.song_count ?? 0} tracks
                 </Text>
               </Pressable>
             ))}
-          </View>
+          </Animated.View>
         )}
       </ScrollView>
 
       <PlaylistModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          fetchLibrary(false);
+        }}
         initialView="create"
       />
     </View>

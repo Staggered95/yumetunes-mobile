@@ -1,24 +1,33 @@
-import React, { useCallback } from 'react';
-import { View, Text, Image, FlatList, Pressable } from 'react-native';
-import { useRouter } from 'expo-router';
-import { getMediaUrl } from '@/utils';
-import { usePagination } from '@/hooks/usePagination';
-import type { ArtistListItem } from '@/types';
+import React, { useCallback, useMemo } from "react";
+import { FlatList, Image, Pressable, Text, View } from "react-native";
+import { Href, useRouter } from "expo-router";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { usePagination } from "@/hooks/usePagination";
+import SkeletonBox from "@/minicomps/loading/SkeletonBox";
+import type { ArtistListItem } from "@/types";
+import { getMediaUrl } from "@/utils";
 
+const SKELETON_INITIAL = [0, 1, 2, 3, 4, 5];
+const SKELETON_APPEND = [0, 1, 2, 3];
 
-
-const SKELETON_INITIAL = Array.from({ length: 12 }, (_, i) => i);
-const SKELETON_APPEND = Array.from({ length: 4 }, (_, i) => i);
+const ArtistSkeletonItem = () => (
+  <View className="mb-8 w-1/2 items-center px-2">
+    <SkeletonBox className="mb-3 h-40 w-40 rounded-full" />
+    <SkeletonBox className="mb-2 h-4 w-24 rounded-full" />
+    <SkeletonBox className="h-3 w-16 rounded-full" />
+  </View>
+);
 
 const ArtistListPage: React.FC = () => {
   const router = useRouter();
+  const params = useMemo(() => ({}), []);
 
   const {
     data: artists,
     loading,
     hasMore,
     loadNextPage,
-  } = usePagination<ArtistListItem>('/artists', {});
+  } = usePagination<ArtistListItem>("/artists", params);
 
   const handleLoadMore = useCallback(() => {
     if (!loading && hasMore) {
@@ -29,23 +38,25 @@ const ArtistListPage: React.FC = () => {
   const renderArtist = useCallback(
     ({ item }: { item: ArtistListItem }) => (
       <Pressable
-        onPress={() => router.push(`/artist/${encodeURIComponent(item.name)}`)}
-        className="flex-1 items-center mb-8 px-2 active:opacity-80"
+        onPress={() =>
+          router.push(`/artist/${encodeURIComponent(item.name)}` as Href)
+        }
+        className="mb-8 flex-1 items-center px-2 active:opacity-80"
       >
-        <View className="w-40 h-40 rounded-full overflow-hidden mb-3 border-2 border-transparent bg-border/20">
+        <View className="mb-3 h-40 w-40 overflow-hidden rounded-full border-2 border-transparent bg-border/20">
           <Image
             source={{ uri: getMediaUrl(item.profile_pic) }}
-            className="w-full h-full"
+            className="h-full w-full"
             resizeMode="cover"
           />
         </View>
         <Text
           numberOfLines={1}
-          className="font-bold text-center text-text-primary text-sm"
+          className="text-center text-sm font-bold text-text-primary"
         >
           {item.name}
         </Text>
-        <Text className="text-[11px] text-text-muted uppercase tracking-widest mt-1">
+        <Text className="mt-1 text-[11px] uppercase tracking-widest text-text-muted">
           {item.track_count} Songs
         </Text>
       </Pressable>
@@ -55,20 +66,13 @@ const ArtistListPage: React.FC = () => {
 
   if (loading && artists.length === 0) {
     return (
-      <View className="flex-1 bg-background-primary px-4 pt-16">
-        <Text className="text-4xl font-black mb-8 text-text-primary/20 uppercase italic">
+      <View className="flex-1 bg-background-primary px-3 pt-5">
+        <Text className="mb-8 px-2 text-4xl font-black uppercase italic text-text-primary/20">
           Artists
         </Text>
         <View className="flex-row flex-wrap">
           {SKELETON_INITIAL.map((i) => (
-            <View
-              key={`ghost-${i}`}
-              className="w-1/2 items-center mb-8 px-2 opacity-60"
-            >
-              <View className="w-32 h-32 rounded-full bg-border/40 mb-3" />
-              <View className="h-4 w-24 bg-border/40 rounded-full mb-2" />
-              <View className="h-3 w-16 bg-border/20 rounded-full" />
-            </View>
+            <ArtistSkeletonItem key={`ghost-${i}`} />
           ))}
         </View>
       </View>
@@ -76,49 +80,47 @@ const ArtistListPage: React.FC = () => {
   }
 
   return (
-    <FlatList
-      data={artists}
-      keyExtractor={(item, index) => `artist-${item.id}-${index}`}
-      renderItem={renderArtist}
-      numColumns={2}
+    <Animated.View
+      entering={FadeIn.duration(220)}
       className="flex-1 bg-background-primary"
-      contentContainerStyle={{
-        paddingHorizontal: 12,
-        paddingTop: 20,
-        paddingBottom: 128,
-      }}
-      showsVerticalScrollIndicator={false}
-      onEndReached={handleLoadMore}
-      onEndReachedThreshold={0.5}
-      ListHeaderComponent={
-        <Text className="text-4xl font-black mb-8 px-2 text-text-primary/20 uppercase italic">
-          Artists
-        </Text>
-      }
-      ListFooterComponent={
-        <>
-          {loading && artists.length > 0 && (
-            <View className="flex-row flex-wrap mt-2">
-              {SKELETON_APPEND.map((i) => (
-                <View
-                  key={`append-ghost-${i}`}
-                  className="w-1/2 items-center mb-8 px-2 opacity-60"
-                >
-                  <View className="w-32 h-32 rounded-full bg-border/20 mb-3" />
-                  <View className="h-4 w-24 bg-border/30 rounded-full mb-2" />
-                </View>
-              ))}
-            </View>
-          )}
+    >
+      <FlatList
+        data={artists}
+        keyExtractor={(item, index) => `artist-${item.id}-${index}`}
+        renderItem={renderArtist}
+        numColumns={2}
+        contentContainerStyle={{
+          paddingHorizontal: 12,
+          paddingTop: 20,
+          paddingBottom: 128,
+        }}
+        showsVerticalScrollIndicator={false}
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.5}
+        ListHeaderComponent={
+          <Text className="mb-8 px-2 text-4xl font-black uppercase italic text-text-primary/20">
+            Artists
+          </Text>
+        }
+        ListFooterComponent={
+          <>
+            {loading && artists.length > 0 && (
+              <View className="mt-2 flex-row flex-wrap">
+                {SKELETON_APPEND.map((i) => (
+                  <ArtistSkeletonItem key={`append-ghost-${i}`} />
+                ))}
+              </View>
+            )}
 
-          {!hasMore && artists.length > 0 && (
-            <Text className="text-center text-text-muted mt-8 italic text-sm">
-              You've reached the end of the artist directory.
-            </Text>
-          )}
-        </>
-      }
-    />
+            {!hasMore && artists.length > 0 && (
+              <Text className="mt-8 text-center text-sm italic text-text-muted">
+                You&apos;ve reached the end of the artist directory.
+              </Text>
+            )}
+          </>
+        }
+      />
+    </Animated.View>
   );
 };
 

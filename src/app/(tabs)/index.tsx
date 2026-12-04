@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
 import api from "@/api/axios";
 import GreetingHeader, { HomeQuote } from "@/components/GreetingHeader";
 import HeroCarousel, { HomeBanner } from "@/components/HeroCarousel";
+import Animated, { FadeIn } from "react-native-reanimated";
+import SkeletonBox from "@/minicomps/loading/SkeletonBox";
 import SectionRow from "@/components/SectionRow";
 import TagChips from "@/components/TagChips";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useUser } from "@/context/UserContext";
 import { Song } from "@/types";
+import { useCallback, useEffect, useState } from "react";
+import { RefreshControl, ScrollView, View } from "react-native";
 
 export default function HomePage() {
   const [trending, setTrending] = useState<Song[]>([]);
@@ -101,12 +103,22 @@ export default function HomePage() {
     >
       <View className="gap-6 pt-3">
         <View className="px-4">
-          <HeroCarousel dbBanners={banners} />
+          {isPublicLoading ? (
+            <SkeletonBox className="h-60 w-full rounded-2xl" />
+          ) : (
+            <Animated.View entering={FadeIn.duration(220)}>
+              <HeroCarousel dbBanners={banners} />
+            </Animated.View>
+          )}
         </View>
 
         <TagChips />
 
-        <GreetingHeader isLoggedIn={isLoggedIn} dbQuotes={quotes} />
+        <GreetingHeader
+          isLoggedIn={isLoggedIn}
+          dbQuotes={quotes}
+          isLoading={isPublicLoading}
+        />
 
         <View className="gap-8">
           {isLoggedIn ? (

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from "react";
-import { Animated, View } from "react-native";
+import { View } from "react-native";
+import SkeletonBox from "@/minicomps/loading/SkeletonBox";
 
 export type CardShape =
   | "square"
@@ -58,36 +58,15 @@ const SKELETON_STYLES: Record<
 };
 
 export default function SkeletonCard({ shape = "square" }: SkeletonCardProps) {
-  const pulse = useRef(new Animated.Value(0.45)).current;
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 0.9,
-          duration: 750,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 0.45,
-          duration: 750,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
-
   const currentStyle = SKELETON_STYLES[shape] || SKELETON_STYLES.square;
 
   return (
-    <Animated.View style={{ opacity: pulse }} className={currentStyle.container}>
-      <View className={currentStyle.image} />
+    <View className={currentStyle.container}>
+      <SkeletonBox className={currentStyle.image} />
       <View className={currentStyle.text}>
-        <View className="h-3 w-3/4 rounded-full bg-border/50" />
-        <View className="h-2.5 w-1/2 rounded-full bg-border/30" />
+        <SkeletonBox className="h-3 w-3/4 rounded-full" />
+        <SkeletonBox className="h-2.5 w-1/2 rounded-full" />
       </View>
-    </Animated.View>
+    </View>
   );
 }
