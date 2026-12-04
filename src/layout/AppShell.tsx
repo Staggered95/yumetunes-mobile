@@ -9,7 +9,6 @@ import MobileNav from "@/components/MobileNav";
 import Navbar from "@/components/Navbar";
 import { useSongs } from "@/context/SongContext";
 import { useTheme } from "@/context/ThemeContext";
-import GlobalProgressBar from "@/minicomps/loading/GlobalProgressBar";
 
 export default function AppShell() {
   const { height: screenHeight } = useWindowDimensions();
@@ -26,7 +25,6 @@ export default function AppShell() {
         barStyle={themeMode === "dark" ? "light-content" : "dark-content"}
       />
 
-      <GlobalProgressBar />
       <Navbar />
 
       {/* Active Page Content */}

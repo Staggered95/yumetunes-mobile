@@ -5,7 +5,6 @@ import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AppShell from "@/layout/AppShell";
 import { AuthProvider } from "@/context/AuthContext";
-import { LoadingProvider } from "@/context/LoadingContext";
 import { PlaybackProvider } from "@/context/PlaybackContext";
 import { PlaylistProvider } from "@/context/PlaylistContext";
 import { SongProvider } from "@/context/SongContext";
@@ -36,7 +35,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <LoadingProvider>
+      
         <AuthProvider>
           <UserProvider>
             <PlaylistProvider>
@@ -54,7 +53,7 @@ export default function RootLayout() {
             </PlaylistProvider>
           </UserProvider>
         </AuthProvider>
-      </LoadingProvider>
+      
     </SafeAreaProvider>
   );
 }

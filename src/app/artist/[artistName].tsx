@@ -97,11 +97,11 @@ const ArtistPage: React.FC = () => {
         </Text>
 
         <View className="mt-4 flex-row items-center gap-4">
-          <Text className="text-text-secondary text-sm font-medium">
+          <Text numberOfLines={1} className="shrink-0 text-text-secondary text-sm font-medium">
             {data.songs.length} Tracks
           </Text>
-          <View className="w-1.5 h-1.5 rounded-full bg-border" />
-          <Text className="text-text-secondary text-sm font-medium">
+          <View className="w-1.5 h-1.5 shrink-0 rounded-full bg-border" />
+          <Text numberOfLines={1} className="shrink-0 text-text-secondary text-sm font-medium">
             {data.animes.length} Appearances
           </Text>
         </View>

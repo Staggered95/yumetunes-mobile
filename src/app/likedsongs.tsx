@@ -15,7 +15,8 @@ import ShuffleButton from '../minicomps/ShuffleButton';
 import SkeletonCard from '../components/loading/SkeletonCard';
 import { getMediaUrl } from '../utils/media';
 import { usePagination } from '../hooks/usePagination';
-import OptionsMenu from '../minicomps/OptionsMenu';
+import OptionsButton from '@/minicomps/OptionsButton';
+import { useActionSheet } from '@/context/ActionSheetContext';
 import type { LikedSong } from '../types/song';
 
 const SKELETON_APPEND = Array.from({ length: 5 }, (_, i) => i);
@@ -31,6 +32,8 @@ const LikedSongsPage: React.FC = () => {
     hasMore,
     loadNextPage,
   } = usePagination<LikedSong>('/user/likedsongs', {}, isLoggedIn);
+
+  const { openSongMenu } = useActionSheet();
 
   const handleLoadMore = useCallback(() => {
     if (!loading && hasMore) {
@@ -72,9 +75,12 @@ const LikedSongsPage: React.FC = () => {
           </View>
         </View>
 
-        {/* Options Menu */}
+        {/* Options Button */}
         <View className="items-end justify-center">
-          <OptionsMenu song={item} />
+          <OptionsButton
+            variant="ghost"
+            onPress={() => openSongMenu(item)}
+          />
         </View>
       </Pressable>
     ),

@@ -63,18 +63,10 @@ export default function Navbar() {
               <View className="flex-row items-center gap-2">
                 <Pressable
                   onPress={() => openAuthModal("login")}
-                  className="px-2 py-2"
-                >
-                  <Text className="text-sm font-bold text-text-secondary">
-                    Log In
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => openAuthModal("register")}
                   className="rounded-full bg-accent-primary px-4 py-2 active:opacity-85"
                 >
                   <Text className="text-xs font-bold text-background-primary">
-                    Sign Up
+                    Sign In
                   </Text>
                 </Pressable>
               </View>
