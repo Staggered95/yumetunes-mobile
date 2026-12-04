@@ -151,6 +151,7 @@ const handleGoogleSignIn = async () => {
 
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    await GoogleSignin.signOut().catch(() => {}); // forces the account picker
     const response = await GoogleSignin.signIn();
 
     if (!isSuccessResponse(response)) {
@@ -218,21 +219,21 @@ const handleGoogleSignIn = async () => {
       statusBarTranslucent
       onRequestClose={closeAuthModal}
     >
-      <View style={vars(colors)} className="flex-1 justify-center px-4">
+      <KeyboardAvoidingView
+        style={vars(colors)}
+        behavior="padding"
+        className="flex-1 justify-center px-4"
+      >
         {/* Backdrop */}
         <Pressable
           onPress={closeAuthModal}
           className="absolute inset-0 bg-background-primary/85"
         />
 
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          className="w-full max-w-md self-center"
+        <View
+          style={{ elevation: 24 }}
+          className="max-h-[85%] w-full max-w-md self-center overflow-hidden rounded-3xl border border-border bg-background-secondary shadow-2xl"
         >
-          <View
-            style={{ elevation: 24 }}
-            className="overflow-hidden rounded-3xl border border-border bg-background-secondary shadow-2xl"
-          >
             {/* Close Button */}
             <Pressable
               onPress={closeAuthModal}
@@ -445,7 +446,6 @@ const handleGoogleSignIn = async () => {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
-      </View>
     </Modal>
   );
 }

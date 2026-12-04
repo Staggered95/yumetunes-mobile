@@ -9,6 +9,7 @@ import axios from "axios";
 import api, { setAuthCallbacks } from "@/api/axios";
 import { tokenStorage } from "@/api/tokenStorage";
 import { ApiResponse, User } from "@/types";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 
 export type AuthModalView = "login" | "register" | "forgot";
 
@@ -92,6 +93,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch {
       console.warn("Server logout failed; clearing local session anyway.");
     }
+    await GoogleSignin.signOut().catch(() => {});
     await clearLocalSession();
   }, [clearLocalSession]);
 
