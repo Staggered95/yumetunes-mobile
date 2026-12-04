@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { useColorScheme } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StatusBar } from "expo-status-bar";
 import { VariableContextProvider } from "nativewind";
 import { THEMES, ThemeName } from "@/theme/themes";
 
 export type ThemeMode = "dark" | "light";
+export type ThemePreference = "system" | ThemeMode;
 
 export interface ThemeFamily {
   id: string;
@@ -32,7 +34,9 @@ const STORAGE_KEYS = {
 interface ThemeContextValue {
   themeFamily: string;
   setThemeFamily: (family: string) => void;
-  themeMode: ThemeMode;
+  themePreference: ThemePreference;
+  setThemePreference: (pref: ThemePreference) => void;
+  themeMode: ThemeMode; // always resolved to "dark" or "light"
   toggleThemeMode: () => void;
   themeFamilies: ThemeFamily[];
   colors: Record<string, string>;
@@ -41,8 +45,10 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
+  const systemScheme = useColorScheme();
   const [themeFamily, setThemeFamilyState] = useState<string>("default");
-  const [themeMode, setThemeModeState] = useState<ThemeMode>("dark");
+  const [themePreference, setThemePreferenceState] =
+    useState<ThemePreference>("system");
 
   // Hydrate saved theme from device storage on startup
   useEffect(() => {
@@ -53,8 +59,12 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
           AsyncStorage.getItem(STORAGE_KEYS.MODE),
         ]);
         if (savedFamily) setThemeFamilyState(savedFamily);
-        if (savedMode === "dark" || savedMode === "light") {
-          setThemeModeState(savedMode);
+        if (
+          savedMode === "system" ||
+          savedMode === "dark" ||
+          savedMode === "light"
+        ) {
+          setThemePreferenceState(savedMode);
         }
       } catch (err) {
         console.warn("Failed to load theme preference:", err);
@@ -68,15 +78,25 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     AsyncStorage.setItem(STORAGE_KEYS.FAMILY, family).catch(() => {});
   };
 
-  const toggleThemeMode = () => {
-    setThemeModeState((prev) => {
-      const next: ThemeMode = prev === "dark" ? "light" : "dark";
-      AsyncStorage.setItem(STORAGE_KEYS.MODE, next).catch(() => {});
-      return next;
-    });
+  const setThemePreference = (pref: ThemePreference) => {
+    setThemePreferenceState(pref);
+    AsyncStorage.setItem(STORAGE_KEYS.MODE, pref).catch(() => {});
   };
 
-  // Safe fallback if a family hasn't been added to THEMES yet
+  // Resolve "system" to the phone's current scheme (fallback to "dark" if null)
+  const themeMode: ThemeMode =
+    themePreference === "system"
+      ? systemScheme === "light"
+        ? "light"
+        : "dark"
+      : themePreference;
+
+  // Quick toggle flips from whatever is currently displayed
+  const toggleThemeMode = () => {
+    const next: ThemeMode = themeMode === "dark" ? "light" : "dark";
+    setThemePreference(next);
+  };
+
   const activeKey = `${themeFamily}-${themeMode}` as ThemeName;
   const fallbackKey = `default-${themeMode}` as ThemeName;
   const colors = THEMES[activeKey] ?? THEMES[fallbackKey];
@@ -86,6 +106,8 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       value={{
         themeFamily,
         setThemeFamily,
+        themePreference,
+        setThemePreference,
         themeMode,
         toggleThemeMode,
         themeFamilies: THEME_FAMILIES,

@@ -9,80 +9,72 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useUser } from "@/context/UserContext";
 import { Song } from "@/types";
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 
-export default function HomePage() {
-  const [trending, setTrending] = useState<Song[]>([]);
-  const [thisSeason, setThisSeason] = useState<Song[]>([]);
-  const [latestRelease, setLatestRelease] = useState<Song[]>([]);
-  const [continueListening, setContinueListening] = useState<Song[]>([]);
-  const [recommendedSongs, setRecommendedSongs] = useState<Song[]>([]);
-  const [quotes, setQuotes] = useState<HomeQuote[]>([]);
-  const [banners, setBanners] = useState<HomeBanner[]>([]);
+interface PublicHomeData {
+  trending: Song[];
+  thisSeason: Song[];
+  latest: Song[];
+  quotes: HomeQuote[];
+  banners: HomeBanner[];
+}
 
-  const [isPublicLoading, setIsPublicLoading] = useState(true);
-  const [isPrivateLoading, setIsPrivateLoading] = useState(true);
+interface PrivateHomeData {
+  continueListening: Song[];
+  recommended: Song[];
+}
+
+export default function HomePage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const { isLoggedIn } = useAuth();
   const { userProfile } = useUser();
   const { colors } = useTheme();
 
-  const fetchPublicData = useCallback(async (showSkeleton = true) => {
-    if (showSkeleton) setIsPublicLoading(true);
-    try {
+  const {
+    data: publicData,
+    isLoading: isPublicLoading,
+    refetch: refetchPublic,
+  } = useQuery<PublicHomeData>({
+    queryKey: ["home", "public"],
+    queryFn: async () => {
       const { data } = await api.get("/home/data");
-      if (data.success) {
-        setTrending(data.data.trending || []);
-        setThisSeason(data.data.thisSeason || []);
-        setLatestRelease(data.data.latest || []);
-        setQuotes(data.data.quotes || []);
-        setBanners(data.data.banners || []);
-      }
-    } catch (err) {
-      console.error("Failed to fetch public home data:", err);
-    } finally {
-      setIsPublicLoading(false);
-    }
-  }, []);
-
-  const fetchPrivateData = useCallback(
-    async (showSkeleton = true) => {
-      if (!isLoggedIn) {
-        setContinueListening([]);
-        setRecommendedSongs([]);
-        setIsPrivateLoading(false);
-        return;
-      }
-
-      if (showSkeleton) setIsPrivateLoading(true);
-      try {
-        const { data } = await api.get("/user/home-data");
-        if (data.success) {
-          setContinueListening(data.data.continueListening || []);
-          setRecommendedSongs(data.data.recommended || []);
-        }
-      } catch (err) {
-        console.error("Failed to fetch private home data:", err);
-      } finally {
-        setIsPrivateLoading(false);
-      }
+      return {
+        trending: data.data?.trending || [],
+        thisSeason: data.data?.thisSeason || [],
+        latest: data.data?.latest || [],
+        quotes: data.data?.quotes || [],
+        banners: data.data?.banners || [],
+      };
     },
-    [isLoggedIn]
-  );
+    staleTime: 1000 * 60 * 5, // 5 min
+  });
 
-  useEffect(() => {
-    fetchPublicData();
-  }, [fetchPublicData]);
-
-  useEffect(() => {
-    fetchPrivateData();
-  }, [fetchPrivateData]);
+  const {
+    data: privateData,
+    isLoading: isPrivateLoading,
+    refetch: refetchPrivate,
+  } = useQuery<PrivateHomeData>({
+    queryKey: ["home", "private"],
+    queryFn: async () => {
+      const { data } = await api.get("/user/home-data");
+      return {
+        continueListening: data.data?.continueListening || [],
+        recommended: data.data?.recommended || [],
+      };
+    },
+    enabled: isLoggedIn,
+    staleTime: 1000 * 60 * 2, // 2 min
+  });
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await Promise.all([fetchPublicData(false), fetchPrivateData(false)]);
+    await Promise.all([
+      refetchPublic(),
+      isLoggedIn ? refetchPrivate() : Promise.resolve(),
+    ]);
     setIsRefreshing(false);
   };
 
@@ -107,7 +99,7 @@ export default function HomePage() {
             <SkeletonBox className="h-60 w-full rounded-2xl" />
           ) : (
             <Animated.View entering={FadeIn.duration(220)}>
-              <HeroCarousel dbBanners={banners} />
+              <HeroCarousel dbBanners={publicData?.banners ?? []} />
             </Animated.View>
           )}
         </View>
@@ -116,7 +108,7 @@ export default function HomePage() {
 
         <GreetingHeader
           isLoggedIn={isLoggedIn}
-          dbQuotes={quotes}
+          dbQuotes={publicData?.quotes ?? []}
           isLoading={isPublicLoading}
         />
 
@@ -126,14 +118,14 @@ export default function HomePage() {
               <SectionRow
                 title="Continue Listening"
                 type="square"
-                items={continueListening}
+                items={privateData?.continueListening ?? []}
                 isLoading={isPrivateLoading}
               />
 
               <SectionRow
                 title={`Made for ${userProfile?.first_name || "You"}`}
                 type="small_square"
-                items={recommendedSongs}
+                items={privateData?.recommended ?? []}
                 isLoading={isPrivateLoading}
               />
             </>
@@ -141,7 +133,7 @@ export default function HomePage() {
             <SectionRow
               title="Recently Added"
               type="small_square"
-              items={latestRelease}
+              items={publicData?.latest ?? []}
               isLoading={isPublicLoading}
             />
           )}
@@ -149,14 +141,14 @@ export default function HomePage() {
           <SectionRow
             title="Trending Now"
             type="wide"
-            items={trending}
+            items={publicData?.trending ?? []}
             isLoading={isPublicLoading}
           />
 
           <SectionRow
             title="Discover Random"
             type="small_square"
-            items={thisSeason}
+            items={publicData?.thisSeason ?? []}
             isLoading={isPublicLoading}
           />
         </View>

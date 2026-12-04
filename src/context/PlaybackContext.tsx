@@ -84,35 +84,40 @@ export const PlaybackProvider = ({
   }, [status.didJustFinish]);
 
   const playSong = useCallback(
-    (url: string, metadata?: AudioMetadata) => {
-      if (!url) return;
-      finishHandledRef.current = false;
+  (url: string, metadata?: AudioMetadata) => {
+    if (!url) return;
+    finishHandledRef.current = false;
 
-      try {
-        player.replace({ uri: url });
-        player.volume = volume;
-        player.play();
+    try {
+      player.replace({ uri: url });
+      player.volume = volume;
+      player.play();
 
-        if (
-          !IS_EXPO_GO &&
-          metadata &&
-          typeof player.setActiveForLockScreen === "function"
-        ) {
-          try {
-            player.setActiveForLockScreen(true, metadata, {
-              showSeekForward: true,
-              showSeekBackward: true,
-            });
-          } catch {
-            // Safe to ignore in Expo Go without background playback plugin
+      if (
+        !IS_EXPO_GO &&
+        metadata &&
+        typeof player.setActiveForLockScreen === "function"
+      ) {
+        player.setActiveForLockScreen(
+          true,
+          {
+            title: metadata.title,
+            artist: metadata.artist,
+            albumTitle: metadata.albumTitle,
+            artworkUrl: metadata.artworkUrl,
+          },
+          {
+            showSeekForward: true,
+            showSeekBackward: true,
           }
-        }
-      } catch (err) {
-        console.error("Failed to start playback:", err);
+        );
       }
-    },
-    [player, volume]
-  );
+    } catch (err) {
+      console.error("Failed to start playback:", err);
+    }
+  },
+  [player, volume]
+);
 
   const togglePlay = useCallback(() => {
     if (player.playing) {

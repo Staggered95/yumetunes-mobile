@@ -1,11 +1,12 @@
 import React, { useCallback, useMemo } from "react";
-import { FlatList, Image, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
 import { Href, useRouter } from "expo-router";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { usePagination } from "@/hooks/usePagination";
 import SkeletonBox from "@/minicomps/loading/SkeletonBox";
 import type { ArtistListItem } from "@/types";
 import { getMediaUrl } from "@/utils";
+import { Image } from "expo-image";
 
 const SKELETON_INITIAL = [0, 1, 2, 3, 4, 5];
 const SKELETON_APPEND = [0, 1, 2, 3];
@@ -46,8 +47,10 @@ const ArtistListPage: React.FC = () => {
         <View className="mb-3 h-40 w-40 overflow-hidden rounded-full border-2 border-transparent bg-border/20">
           <Image
             source={{ uri: getMediaUrl(item.profile_pic) }}
-            className="h-full w-full"
-            resizeMode="cover"
+            style={{ width: "100%", height: "100%" }}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={150}
           />
         </View>
         <Text

@@ -1,18 +1,27 @@
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme, ThemePreference } from '../context/ThemeContext';
+
+const MODE_OPTIONS: {
+  id: ThemePreference;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  { id: 'system', label: 'System', icon: 'phone-portrait-outline' },
+  { id: 'light', label: 'Light', icon: 'sunny' },
+  { id: 'dark', label: 'Dark', icon: 'moon' },
+];
 
 const UserSettings: React.FC = () => {
   const {
     themeFamily,
     setThemeFamily,
-    themeMode,
-    toggleThemeMode,
+    themePreference,
+    setThemePreference,
     themeFamilies,
+    colors,
   } = useTheme();
-
-  const isDark = themeMode === 'dark';
 
   return (
     <View className="gap-10">
@@ -50,13 +59,10 @@ const UserSettings: React.FC = () => {
                         : 'border-transparent bg-background-secondary active:bg-background-hover'
                     }`}
                   >
-                    {/* Color Orb */}
                     <View
                       className="w-4 h-4 rounded-full"
                       style={{ backgroundColor: family.color }}
                     />
-
-                    {/* Label */}
                     <Text
                       numberOfLines={1}
                       className={`flex-1 text-sm font-bold tracking-tight ${
@@ -65,14 +71,8 @@ const UserSettings: React.FC = () => {
                     >
                       {family.label}
                     </Text>
-
-                    {/* Active Checkmark */}
                     {isActive && (
-                      <Ionicons
-                        name="checkmark"
-                        size={16}
-                        color="#9ca3af"
-                      />
+                      <Ionicons name="checkmark" size={16} color="#9ca3af" />
                     )}
                   </Pressable>
                 );
@@ -87,39 +87,42 @@ const UserSettings: React.FC = () => {
                 Display Mode
               </Text>
               <Text className="text-xs font-medium text-text-secondary">
-                Toggle between Light and Dark interface.
+                Match your device setting or lock Light/Dark mode.
               </Text>
             </View>
 
-            <Pressable
-              onPress={toggleThemeMode}
-              className="flex-row items-center justify-between w-full p-2 pl-4 rounded-2xl bg-background-secondary border border-border active:border-accent-primary/50"
-            >
-              <Text className="text-sm font-bold text-text-primary">
-                {isDark ? 'Dark Mode Active' : 'Light Mode Active'}
-              </Text>
+            <View className="flex-row gap-2 p-1.5 rounded-2xl bg-background-secondary border border-border">
+              {MODE_OPTIONS.map((option) => {
+                const isActive = themePreference === option.id;
 
-              <View className="relative h-10 w-16 items-center justify-center rounded-xl bg-background-active border border-border">
-                <View
-                  className={`absolute inset-1 rounded-lg ${
-                    isDark ? 'bg-background-primary' : 'bg-accent-primary/20'
-                  }`}
-                />
-                <View
-                  className={`absolute h-7 w-7 items-center justify-center rounded-lg ${
-                    isDark
-                      ? 'left-1.5 bg-text-primary'
-                      : 'right-1.5 bg-warning'
-                  }`}
-                >
-                  <Ionicons
-                    name={isDark ? 'moon' : 'sunny'}
-                    size={15}
-                    color="#000"
-                  />
-                </View>
-              </View>
-            </Pressable>
+                return (
+                  <Pressable
+                    key={option.id}
+                    onPress={() => setThemePreference(option.id)}
+                    className={`flex-1 flex-row items-center justify-center gap-2 py-2.5 rounded-xl active:scale-95 ${
+                      isActive ? 'bg-background-active border border-border' : ''
+                    }`}
+                  >
+                    <Ionicons
+                      name={option.icon}
+                      size={15}
+                      color={
+                        isActive
+                          ? colors['--txt-primary']
+                          : colors['--txt-secondary']
+                      }
+                    />
+                    <Text
+                      className={`text-xs font-bold tracking-tight ${
+                        isActive ? 'text-text-primary' : 'text-text-secondary'
+                      }`}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         </View>
       </View>

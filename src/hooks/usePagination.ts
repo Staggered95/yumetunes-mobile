@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo } from "react";
 import axios from "axios";
+import {
+  InfiniteData,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import api from "@/api/axios";
 import { PaginatedResponse } from "@/types";
 
 export interface UsePaginationOptions {
   limit?: number;
   enabled?: boolean;
+  staleTime?: number;
 }
 
 export interface UsePaginationResult<T> {
@@ -26,144 +32,112 @@ export const usePagination = <T>(
   resetDependency?: unknown,
   options: UsePaginationOptions = {}
 ): UsePaginationResult<T> => {
-  const { limit = 20, enabled = true } = options;
+  const { limit = 20, enabled = true, staleTime = 1000 * 60 * 5 } = options;
+  const queryClient = useQueryClient();
 
-  const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState<boolean>(Boolean(endpoint && enabled));
-  const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [hasMore, setHasMore] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const pageRef = useRef<number>(0);
-  const loadingRef = useRef<boolean>(false);
-  const hasMoreRef = useRef<boolean>(false);
-  const requestIdRef = useRef<number>(0);
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  // Stable key so inline queryParams objects (e.g. { genre }) don't loop effects
   const serializedParams = JSON.stringify(queryParams ?? {});
 
-  const fetchPage = useCallback(
-    async (targetPage: number, mode: "initial" | "more" | "refresh") => {
-      if (!endpoint || !enabled) return;
-      if (mode === "more" && (loadingRef.current || !hasMoreRef.current)) return;
-
-      // Cancel any in-flight request when resetting or refreshing
-      if (mode !== "more" && abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-
-      const controller = new AbortController();
-      abortControllerRef.current = controller;
-      const currentRequestId = ++requestIdRef.current;
-
-      loadingRef.current = true;
-      setError(null);
-
-      if (mode === "refresh") {
-        setIsRefreshing(true);
-      } else if (mode === "more") {
-        setIsLoadingMore(true);
-      } else {
-        setLoading(true);
-      }
-
-      try {
-        const parsedParams = JSON.parse(serializedParams) as Record<
-          string,
-          unknown
-        >;
-
-        const response = await api.get<PaginatedResponse<T>>(endpoint, {
-          params: { ...parsedParams, page: targetPage, limit },
-          signal: controller.signal,
-        });
-
-        // Ignore stale responses if a newer request already started
-        if (currentRequestId !== requestIdRef.current) return;
-
-        const newItems = response.data?.data ?? [];
-        const nextHasMore = Boolean(response.data?.pagination?.hasMore);
-
-        pageRef.current = targetPage;
-        hasMoreRef.current = nextHasMore;
-
-        setData((prev) =>
-          targetPage === 1 ? newItems : [...prev, ...newItems]
-        );
-        setHasMore(nextHasMore);
-      } catch (err) {
-        if (
-          axios.isCancel(err) ||
-          currentRequestId !== requestIdRef.current
-        ) {
-          return;
-        }
-        console.error("Pagination error:", err);
-        setError(
-          axios.isAxiosError(err)
-            ? (err.response?.data?.error ?? err.message)
-            : "Failed to load data"
-        );
-      } finally {
-        if (currentRequestId === requestIdRef.current) {
-          loadingRef.current = false;
-          setLoading(false);
-          setIsLoadingMore(false);
-          setIsRefreshing(false);
-        }
-      }
-    },
-    [endpoint, enabled, limit, serializedParams]
+  const queryKey = useMemo(
+    () => ["pagination", endpoint, serializedParams, limit, resetDependency],
+    [endpoint, serializedParams, limit, resetDependency]
   );
 
-  // Reset and fetch page 1 when endpoint, params, or resetDependency changes
-  useEffect(() => {
-    if (!endpoint || !enabled) {
-      abortControllerRef.current?.abort();
-      requestIdRef.current += 1;
-      pageRef.current = 0;
-      hasMoreRef.current = false;
-      loadingRef.current = false;
-      setData([]);
-      setHasMore(false);
-      setLoading(false);
-      setIsLoadingMore(false);
-      setIsRefreshing(false);
-      return;
-    }
+  const {
+    data: infiniteData,
+    isLoading,
+    isFetchingNextPage,
+    isRefetching,
+    hasNextPage,
+    error: queryError,
+    fetchNextPage,
+    refetch,
+  } = useInfiniteQuery<PaginatedResponse<T>>({
+    queryKey,
+    enabled: Boolean(endpoint && enabled),
+    initialPageParam: 1,
+    staleTime,
+    queryFn: async ({ pageParam, signal }) => {
+      const parsedParams = JSON.parse(serializedParams) as Record<
+        string,
+        unknown
+      >;
+      const response = await api.get<PaginatedResponse<T>>(endpoint!, {
+        params: { ...parsedParams, page: pageParam, limit },
+        signal,
+      });
+      return response.data;
+    },
+    getNextPageParam: (lastPage, allPages) => {
+      return lastPage?.pagination?.hasMore ? allPages.length + 1 : undefined;
+    },
+  });
 
-    pageRef.current = 0;
-    hasMoreRef.current = false;
-    setData([]);
-    setHasMore(false);
-    fetchPage(1, "initial");
+  const data = useMemo(
+    () => infiniteData?.pages.flatMap((page) => page?.data ?? []) ?? [],
+    [infiniteData]
+  );
 
-    return () => {
-      requestIdRef.current += 1;
-      abortControllerRef.current?.abort();
-    };
-  }, [endpoint, enabled, resetDependency, fetchPage]);
+  const setData: React.Dispatch<React.SetStateAction<T[]>> = useCallback(
+    (updater) => {
+      queryClient.setQueryData<InfiniteData<PaginatedResponse<T>>>(
+        queryKey,
+        (old) => {
+          const currentItems =
+            old?.pages.flatMap((page) => page?.data ?? []) ?? [];
+          const nextItems =
+            typeof updater === "function"
+              ? (updater as (prev: T[]) => T[])(currentItems)
+              : updater;
+
+          const lastPage = old?.pages[old.pages.length - 1];
+
+          return {
+            pageParams: [1],
+            pages: [
+              {
+                success: true,
+                data: nextItems,
+                pagination: lastPage?.pagination ?? {
+                  currentPage: 1,
+                  limit,
+                  hasMore: false,
+                },
+              } as unknown as PaginatedResponse<T>,
+            ],
+          };
+        }
+      );
+    },
+    [queryClient, queryKey, limit]
+  );
 
   const loadNextPage = useCallback(() => {
-    if (loadingRef.current || !hasMoreRef.current || pageRef.current === 0) {
-      return;
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
     }
-    fetchPage(pageRef.current + 1, "more");
-  }, [fetchPage]);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const refresh = useCallback(() => {
-    fetchPage(1, "refresh");
-  }, [fetchPage]);
+    refetch();
+  }, [refetch]);
+
+  const error = useMemo(() => {
+    if (!queryError) return null;
+    if (axios.isAxiosError(queryError)) {
+      return queryError.response?.data?.error ?? queryError.message;
+    }
+    return queryError instanceof Error
+      ? queryError.message
+      : "Failed to load data";
+  }, [queryError]);
 
   return {
     data,
     setData,
-    loading,
-    isLoadingMore,
-    isRefreshing,
-    hasMore,
+    loading: isLoading || isFetchingNextPage,
+    isLoadingMore: isFetchingNextPage,
+    isRefreshing: isRefetching && !isFetchingNextPage,
+    hasMore: Boolean(hasNextPage),
     error,
     loadNextPage,
     refresh,

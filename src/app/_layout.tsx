@@ -12,9 +12,21 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { UserProvider } from "@/context/UserContext";
 import { ActionSheetProvider } from "@/context/ActionSheetContext";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
 
 
 SplashScreen.preventAutoHideAsync();
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5, // Treat data as fresh for 5 minutes (no refetch on revisit)
+      gcTime: 1000 * 60 * 30,   // Keep unused data in memory for 30 minutes
+      retry: 1,
+    },
+  },
+});
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -34,6 +46,7 @@ export default function RootLayout() {
   }
 
   return (
+    <QueryClientProvider client={queryClient}>
     <SafeAreaProvider>
       
         <AuthProvider>
@@ -55,5 +68,6 @@ export default function RootLayout() {
         </AuthProvider>
       
     </SafeAreaProvider>
+    </QueryClientProvider>
   );
 }
