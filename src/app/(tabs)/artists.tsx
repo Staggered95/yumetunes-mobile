@@ -1,9 +1,9 @@
 import React, { useCallback } from 'react';
 import { View, Text, Image, FlatList, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { getMediaUrl } from '../utils/media';
-import { usePagination } from '../hooks/usePagination';
-import type { ArtistListItem } from '../types';
+import { getMediaUrl } from '@/utils';
+import { usePagination } from '@/hooks/usePagination';
+import type { ArtistListItem } from '@/types';
 
 
 

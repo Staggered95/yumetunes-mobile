@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import api from '../api/axios';
-import { useAuth } from '../context/AuthContext';
-import type { ApiResponse, Playlist } from '../types';
-import Collage from '../minicomps/Collage';
-import PlaylistModal from '../components/PlaylistModal';
+import api from '@/api/axios';
+import { useAuth } from '@/context/AuthContext';
+import type { ApiResponse, Playlist } from '@/types'
+import Collage from '@/minicomps/Collage';
+import PlaylistModal from '@/components/PlaylistModal';
 
 
 
