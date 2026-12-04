@@ -9,6 +9,14 @@ import {
   TextInput,
   View,
 } from "react-native";
+import {
+  GoogleSignin,
+  isErrorWithCode,
+  isSuccessResponse,
+  statusCodes,
+} from "@react-native-google-signin/google-signin";
+import { AntDesign } from "@expo/vector-icons";
+import { GOOGLE_WEB_CLIENT_ID } from "@/utils/constants";
 import { Feather } from "@expo/vector-icons";
 import axios from "axios";
 import { vars } from "nativewind";
@@ -16,6 +24,10 @@ import api from "@/api/axios";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import Spinner from "@/minicomps/Spinner";
+
+GoogleSignin.configure({
+  webClientId: GOOGLE_WEB_CLIENT_ID,
+});
 
 interface AuthFormData {
   first_name: string;
@@ -107,7 +119,7 @@ export default function AuthModal() {
           setSuccessMsg(data.message || "Reset link sent to your email.");
           setFormData((prev) => ({ ...prev, email: "" }));
         } else if (data.token) {
-          await login(data.token);
+          await login(data.token, data.refreshToken);
           closeAuthModal();
         }
       } else {
@@ -127,6 +139,62 @@ export default function AuthModal() {
       setLoading(false);
     }
   };
+
+  //Google auth
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+const handleGoogleSignIn = async () => {
+  if (loading || googleLoading) return;
+  setGoogleLoading(true);
+  setError("");
+  setSuccessMsg("");
+
+  try {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    const response = await GoogleSignin.signIn();
+
+    if (!isSuccessResponse(response)) {
+      // User cancelled the native sheet
+      return;
+    }
+
+    const idToken = response.data.idToken;
+    if (!idToken) {
+      setError("Could not retrieve Google ID token.");
+      return;
+    }
+
+    const { data } = await api.post("/auth/google", { credential: idToken });
+
+    if (data.success && data.token) {
+      await login(data.token, data.refreshToken);
+      closeAuthModal();
+    } else {
+      setError(data.message || "Google sign-in failed.");
+    }
+  } catch (err) {
+    if (isErrorWithCode(err)) {
+      if (err.code === statusCodes.SIGN_IN_CANCELLED) return;
+      if (err.code === statusCodes.IN_PROGRESS) return;
+      if (err.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+        setError("Google Play Services is not available on this device.");
+        return;
+      }
+    }
+    if (axios.isAxiosError(err)) {
+      setError(
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          "Google sign-in failed. Please try again."
+      );
+    } else {
+      setError("Google sign-in failed. Please try again.");
+    }
+  } finally {
+    setGoogleLoading(false);
+  }
+};
+
 
   const title =
     authModalView === "login"
@@ -313,6 +381,42 @@ export default function AuthModal() {
                   </Text>
                 </Pressable>
               </View>
+
+              {authModalView !== "forgot" && (
+  <>
+    <View className="my-2 flex-row items-center">
+      <View className="h-px flex-1 bg-border" />
+      <Text className="mx-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
+        or
+      </Text>
+      <View className="h-px flex-1 bg-border" />
+    </View>
+
+    <Pressable
+      onPress={handleGoogleSignIn}
+      disabled={loading || googleLoading}
+      className={`flex-row items-center justify-center gap-3 rounded-xl border border-border bg-background-primary py-3.5 active:opacity-80 ${
+        googleLoading ? "opacity-60" : ""
+      }`}
+    >
+      {googleLoading ? (
+        <Spinner size="sm" color={colors["--txt-primary"]} />
+      ) : (
+        <AntDesign
+          name="google"
+          size={18}
+          color={colors["--txt-primary"]}
+        />
+      )}
+      <Text
+        numberOfLines={1}
+        className="shrink-0 text-sm font-bold text-text-primary"
+      >
+        {googleLoading ? "Signing in..." : "Continue with Google"}
+      </Text>
+    </Pressable>
+  </>
+)}
 
               {/* Bottom Mode Toggle */}
               <View className="mt-6 flex-row items-center justify-center">

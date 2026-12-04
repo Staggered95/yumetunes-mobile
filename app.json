@@ -23,7 +23,7 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ],
-      "package": "com.anonymous.yumetunesmobile"
+      "package": "com.yumetunes.app"
     },
     "web": {
       "output": "server",

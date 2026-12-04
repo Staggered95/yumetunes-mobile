@@ -45,7 +45,7 @@ export const setLoadingCallbacks = (callbacks: LoadingCallbacks) => {
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
-  withCredentials: true,
+  headers: { "x-client-type": "mobile" },
 });
 
 // 1. Attach Bearer token + trigger loading state
@@ -99,22 +99,33 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       if (!refreshPromise) {
-        refreshPromise = api
-          .get<AuthTokenResponse>("/auth/refresh", { withCredentials: true })
-          .then(async ({ data }) => {
-            await tokenStorage.setAccessToken(data.token);
-            authCallbacks.onTokenRefreshed?.(data.token);
-            return data.token;
-          })
-          .catch(async (refreshError) => {
-            await tokenStorage.clearAccessToken();
-            authCallbacks.onAuthFailure?.();
-            return Promise.reject(refreshError);
-          })
-          .finally(() => {
-            refreshPromise = null;
-          });
-      }
+  refreshPromise = (async () => {
+    const storedRefresh = await tokenStorage.getRefreshToken();
+    if (!storedRefresh) {
+      throw new Error("No refresh token");
+    }
+
+    const { data } = await api.post<AuthTokenResponse & { refreshToken?: string }>(
+      "/auth/refresh",
+      { refreshToken: storedRefresh }
+    );
+
+    await tokenStorage.setAccessToken(data.token);
+    if (data.refreshToken) {
+      await tokenStorage.setRefreshToken(data.refreshToken);
+    }
+    authCallbacks.onTokenRefreshed?.(data.token);
+    return data.token;
+  })()
+    .catch(async (refreshError) => {
+      await tokenStorage.clearTokens();
+      authCallbacks.onAuthFailure?.();
+      return Promise.reject(refreshError);
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+}
 
       const newAccessToken = await refreshPromise;
       originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;

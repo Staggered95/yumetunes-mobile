@@ -21,7 +21,7 @@ interface AuthContextValue {
   authModalView: AuthModalView;
   openAuthModal: (view?: AuthModalView) => void;
   closeAuthModal: () => void;
-  login: (newToken: string) => Promise<void>;
+  login: (newToken: string, newRefreshToken?: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -45,7 +45,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const clearLocalSession = useCallback(async () => {
-    await tokenStorage.clearAccessToken();
+    await tokenStorage.clearTokens();
     setToken(null);
     setUser(null);
   }, []);
@@ -73,18 +73,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, [clearLocalSession]);
 
   const login = useCallback(
-    async (newToken: string) => {
-      if (!newToken) {
-        console.error("Failed to log in: No token provided");
-        return;
-      }
-      await tokenStorage.setAccessToken(newToken);
-      setToken(newToken);
-      await fetchUser();
-      setIsAuthModalOpen(false);
-    },
-    [fetchUser]
-  );
+  async (newToken: string, newRefreshToken?: string) => {
+    if (!newToken) return;
+    await tokenStorage.setAccessToken(newToken);
+    if (newRefreshToken) {
+      await tokenStorage.setRefreshToken(newRefreshToken);
+    }
+    setToken(newToken);
+    await fetchUser();
+    setIsAuthModalOpen(false);
+  },
+  [fetchUser]
+);
 
   const logout = useCallback(async () => {
     try {

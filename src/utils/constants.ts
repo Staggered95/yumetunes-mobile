@@ -10,6 +10,8 @@ export const AUDIO_BASE_URL =
 export const IMAGE_BASE_URL =
   process.env.EXPO_PUBLIC_IMAGE_BASE_URL ?? SITE_BASE_URL;
 
+export const GOOGLE_WEB_CLIENT_ID = "525526532516-5bs7r0fafg7f3pimj3qqpc6hd656dbob.apps.googleusercontent.com";
+
 export const GENRES = [
   "Soft",
   "Rock",
