@@ -4,7 +4,8 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import { usePlayback } from "@/context/PlaybackContext";
 import { useSongs } from "@/context/SongContext";
 import { useTheme } from "@/context/ThemeContext";
-import OptionsMenu from "@/minicomps/OptionsMenu";
+import { useActionSheet } from "@/context/ActionSheetContext";
+import OptionsButton from "@/minicomps/OptionsButton";
 import { Song } from "@/types";
 import { getMediaUrl } from "@/utils";
 import { CardShape } from "./loading/SkeletonCard";
@@ -73,6 +74,7 @@ function SongCardComponent({
   index = 0,
   shape = "square",
 }: SongCardProps) {
+  const { openSongMenu } = useActionSheet();
   const { playQueue, currentSong } = useSongs();
   const { isPlaying } = usePlayback();
   const { colors } = useTheme();
@@ -100,10 +102,7 @@ function SongCardComponent({
       {/* Top-right OptionsMenu on vertical cards */}
       {!isHorizontal && (
         <View className="absolute right-1.5 top-1.5 z-20">
-          <OptionsMenu
-            song={song}
-            className="bg-background-primary/75 p-1"
-          />
+          <OptionsButton variant="overlay" onPress={() => openSongMenu(song)} />
         </View>
       )}
 
@@ -157,7 +156,7 @@ function SongCardComponent({
       {/* Right-aligned OptionsMenu on horizontal cards */}
       {isHorizontal && (
         <View className="ml-auto">
-          <OptionsMenu song={song} />
+          <OptionsButton variant="ghost" onPress={() => openSongMenu(song)} />
         </View>
       )}
     </Pressable>

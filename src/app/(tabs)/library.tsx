@@ -103,9 +103,12 @@ const LibraryPage: React.FC = () => {
 
           <Pressable
             onPress={() => setIsModalOpen(true)}
-            className="self-start rounded-xl border border-border bg-background-secondary px-5 py-3 active:scale-95 active:bg-background-hover"
+            className="self-start rounded-xl border border-border bg-background-secondary px-5 py-3 active:scale-95 active:opacity-80"
           >
-            <Text className="text-xs font-black uppercase tracking-widest text-accent-primary">
+            <Text
+              numberOfLines={1}
+              className="shrink-0 text-xs font-black uppercase tracking-widest text-accent-primary"
+            >
               + Create New Playlist
             </Text>
           </Pressable>

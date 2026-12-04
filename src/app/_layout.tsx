@@ -12,6 +12,7 @@ import { SongProvider } from "@/context/SongContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { UserProvider } from "@/context/UserContext";
+import { ActionSheetProvider } from "@/context/ActionSheetContext";
 
 
 SplashScreen.preventAutoHideAsync();
@@ -43,7 +44,9 @@ export default function RootLayout() {
                 <SongProvider>
                   <ThemeProvider>
                     <ToastProvider>
-                      <AppShell />
+                      <ActionSheetProvider>
+                        <AppShell />
+                      </ActionSheetProvider>
                     </ToastProvider>
                   </ThemeProvider>
                 </SongProvider>

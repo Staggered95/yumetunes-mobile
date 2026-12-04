@@ -1,42 +1,48 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  Image,
-  FlatList,
-  Pressable,
   ActivityIndicator,
-} from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import api from '../../api/axios';
-import { useSongs } from '../../context/SongContext';
-import Collage from '../../minicomps/Collage';
-import { getMediaUrl } from '../../utils/media';
-import ShuffleButton from '../../minicomps/ShuffleButton';
-import OptionsMenu from '../../minicomps/OptionsMenu';
-import PlaylistModal from '../../components/PlaylistModal';
-import type { PlaylistSong } from '../../types/song';
-import type { Playlist, PlaylistDetailData } from '../../types/playlist';
-
-type ModalMode = 'edit' | 'delete' | null;
+  FlatList,
+  Image,
+  Pressable,
+  RefreshControl,
+  Text,
+  View,
+} from "react-native";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { Feather, Ionicons } from "@expo/vector-icons";
+import Animated, { FadeIn } from "react-native-reanimated";
+import api from "@/api/axios";
+import { useActionSheet } from "@/context/ActionSheetContext";
+import { usePlayback } from "@/context/PlaybackContext";
+import { useSongs } from "@/context/SongContext";
+import { useTheme } from "@/context/ThemeContext";
+import Collage from "@/minicomps/Collage";
+import OptionsButton from "@/minicomps/OptionsButton";
+import ShuffleButton from "@/minicomps/ShuffleButton";
+import type { Playlist, PlaylistDetailData } from "@/types/playlist";
+import type { PlaylistSong } from "@/types/song";
+import { getMediaUrl } from "@/utils";
 
 const PlaylistPage: React.FC = () => {
   const { id: rawId } = useLocalSearchParams<{ id: string | string[] }>();
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const playlistId = Number(id);
-  const router = useRouter();
-  const { playQueue, playShuffledQueue } = useSongs();
 
-  const [modalMode, setModalMode] = useState<ModalMode>(null);
+  const router = useRouter();
+  const { playQueue, playShuffledQueue, currentSong } = useSongs();
+  const { isPlaying } = usePlayback();
+  const { colors } = useTheme();
+  const { openSongMenu, openPlaylistMenu } = useActionSheet();
+
   const [playlistMeta, setPlaylistMeta] = useState<Playlist | null>(null);
   const [songs, setSongs] = useState<PlaylistSong[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
-  useEffect(() => {
-    const fetchPlaylistDetails = async () => {
+  const fetchPlaylistDetails = useCallback(
+    async (showLoader = true) => {
       if (!id) return;
-      setIsLoading(true);
+      if (showLoader) setIsLoading(true);
       try {
         const { data } = await api.get<{
           success: boolean;
@@ -48,85 +54,168 @@ const PlaylistPage: React.FC = () => {
           setSongs(data.data.songs || []);
         }
       } catch (error) {
-        console.error('❌ Failed to fetch playlist:', error);
+        console.error("❌ Failed to fetch playlist:", error);
       } finally {
         setIsLoading(false);
       }
-    };
+    },
+    [id]
+  );
 
+  useEffect(() => {
     fetchPlaylistDetails();
-  }, [id]);
+  }, [fetchPlaylistDetails]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await fetchPlaylistDetails(false);
+    setIsRefreshing(false);
+  };
+
+  const handlePlaylistMenu = () => {
+    if (!playlistMeta) return;
+    openPlaylistMenu(playlistMeta, {
+      onSuccess: (result?: unknown) => {
+        if (result && typeof result === "object") {
+          const updated = result as {
+            name?: string;
+            description?: string | null;
+          };
+          setPlaylistMeta((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  name: updated.name ?? prev.name,
+                  description:
+                    updated.description !== undefined
+                      ? updated.description
+                      : prev.description,
+                }
+              : prev
+          );
+        } else {
+          // Deleted
+          router.replace("/library" as Href);
+        }
+      },
+    });
+  };
 
   const renderSong = useCallback(
-    ({ item, index }: { item: PlaylistSong; index: number }) => (
-      <Pressable
-        onPress={() => playQueue(songs, index)}
-        className="flex-row items-center gap-3 px-4 py-2.5 mx-2 rounded-2xl active:bg-background-secondary"
-      >
-        {/* Index */}
-        <Text className="w-7 text-center text-text-muted text-xs font-bold">
-          {index + 1}
-        </Text>
+    ({ item, index }: { item: PlaylistSong; index: number }) => {
+      const isCurrent = currentSong?.id === item.id;
+      const thumbUrl = getMediaUrl(item.cover_path, "image", 120);
 
-        {/* Cover & Title */}
-        <View className="flex-1 flex-row items-center gap-3 min-w-0">
-          <Image
-            source={{ uri: getMediaUrl(item.cover_path) }}
-            className="w-11 h-11 rounded-lg bg-border/20"
-            resizeMode="cover"
-          />
-          <View className="flex-1 min-w-0">
-            <Text
-              numberOfLines={1}
-              className="text-text-primary font-bold text-sm"
-            >
-              {item.title}
-            </Text>
-            <Text
-              numberOfLines={1}
-              className="text-text-secondary text-xs mt-0.5"
-            >
-              {item.artist || 'Unknown Artist'}
-            </Text>
+      return (
+        <Pressable
+          onPress={() => playQueue(songs, index)}
+          className={`mx-2 flex-row items-center gap-3 rounded-2xl px-4 py-2.5 ${
+            isCurrent
+              ? "bg-background-active"
+              : "active:bg-background-secondary"
+          }`}
+        >
+          {/* Index or Playing Indicator */}
+          <View className="w-7 items-center">
+            {isCurrent && isPlaying ? (
+              <Ionicons
+                name="stats-chart"
+                size={14}
+                color={colors["--acc-primary"]}
+              />
+            ) : (
+              <Text
+                className={`text-xs font-bold ${
+                  isCurrent ? "text-accent-primary" : "text-text-muted"
+                }`}
+              >
+                {index + 1}
+              </Text>
+            )}
           </View>
-        </View>
 
-        {/* Options Menu */}
-        <View className="items-end justify-center">
-          <OptionsMenu
-            song={item}
-            variant="playlistSong"
-            playlistId={playlistId}
-            onRemove={(removedId: number) =>
-              setSongs((prev) => prev.filter((s) => s.id !== removedId))
+          {/* Cover & Title */}
+          <View className="min-w-0 flex-1 flex-row items-center gap-3">
+            {thumbUrl ? (
+              <Image
+                source={{ uri: thumbUrl }}
+                className="h-11 w-11 rounded-lg bg-border/20"
+                resizeMode="cover"
+              />
+            ) : (
+              <View className="h-11 w-11 items-center justify-center rounded-lg bg-background-secondary">
+                <Feather
+                  name="music"
+                  size={16}
+                  color={colors["--txt-muted"]}
+                />
+              </View>
+            )}
+
+            <View className="min-w-0 flex-1">
+              <Text
+                numberOfLines={1}
+                className={`text-sm font-bold ${
+                  isCurrent ? "text-accent-primary" : "text-text-primary"
+                }`}
+              >
+                {item.title}
+              </Text>
+              <Text
+                numberOfLines={1}
+                className="mt-0.5 text-xs text-text-secondary"
+              >
+                {item.artist || "Unknown Artist"}
+              </Text>
+            </View>
+          </View>
+
+          {/* Options Button */}
+          <OptionsButton
+            variant="ghost"
+            onPress={() =>
+              openSongMenu(item, {
+                playlistId,
+                onRemove: (songId) =>
+                  setSongs((prev) => prev.filter((s) => s.id !== songId)),
+              })
             }
           />
-        </View>
-      </Pressable>
-    ),
-    [songs, playQueue, playlistId]
+        </Pressable>
+      );
+    },
+    [songs, playQueue, playlistId, currentSong?.id, isPlaying, colors, openSongMenu]
   );
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-background-primary items-center justify-center">
-        <ActivityIndicator size="large" />
+      <View className="flex-1 items-center justify-center bg-background-primary">
+        <ActivityIndicator size="large" color={colors["--acc-primary"]} />
       </View>
     );
   }
 
   if (!playlistMeta) {
     return (
-      <View className="flex-1 bg-background-primary items-center justify-center px-6">
-        <Text className="text-text-secondary text-center text-base">
+      <View className="flex-1 items-center justify-center bg-background-primary px-6">
+        <Text className="text-center text-base text-text-secondary">
           Playlist not found.
         </Text>
       </View>
     );
   }
 
+  const backdropPath =
+    playlistMeta.auto_covers?.find(Boolean) || songs[0]?.cover_path;
+  const backdropUrl = backdropPath
+    ? getMediaUrl(backdropPath, "image", 320)
+    : null;
+
   return (
-    <View className="flex-1 bg-background-primary">
+    <Animated.View
+      entering={FadeIn.duration(220)}
+      className="flex-1 bg-background-primary"
+    >
       <FlatList
         data={songs}
         keyExtractor={(item) => String(item.id)}
@@ -134,52 +223,89 @@ const PlaylistPage: React.FC = () => {
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 128 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors["--acc-primary"]}
+            colors={[colors["--acc-primary"]]}
+            progressBackgroundColor={colors["--bg-secondary"]}
+          />
+        }
         ListHeaderComponent={
           <View>
             {/* 1. HERO HEADER */}
-            <View className="px-6 pt-16 pb-8 bg-background-secondary/60 items-center">
-              <View className="w-48 h-48 rounded-3xl overflow-hidden mb-6 bg-background-primary">
-                <Collage covers={playlistMeta.auto_covers || []} />
-              </View>
+<View className="relative w-full items-center overflow-hidden bg-background-secondary px-6 pb-8 pt-10">
+  {/* Ambient Blurred Backdrop */}
+  {backdropUrl && (
+    <View
+      pointerEvents="none"
+      className="absolute -inset-8 overflow-hidden"
+    >
+      <Image
+        source={{ uri: backdropUrl }}
+        blurRadius={60}
+        className="h-full w-full opacity-25"
+        resizeMode="cover"
+      />
+      <View className="absolute inset-0 bg-background-primary/45" />
+    </View>
+  )}
 
-              <Text className="text-[10px] font-black tracking-[0.4em] uppercase text-accent-primary mb-2">
-                Playlist
-              </Text>
-              <Text
-                numberOfLines={2}
-                className="text-4xl font-black tracking-tighter italic uppercase text-text-primary text-center"
-              >
-                {playlistMeta.name}
-              </Text>
-              <Text
-                numberOfLines={2}
-                className="text-text-secondary text-sm font-medium text-center mt-2 max-w-xs"
-              >
-                {playlistMeta.description || 'A custom YumeTunes collection.'}
-              </Text>
+  {/* Cover Art with Elevation */}
+  <View
+    style={{ elevation: 16 }}
+    className="mb-6 h-60 w-60 overflow-hidden rounded-3xl border border-border/60 bg-background-primary"
+  >
+    <Collage covers={playlistMeta.auto_covers || []} />
+  </View>
 
-              <View className="flex-row items-center gap-3 mt-3">
-                <Text className="text-text-primary text-xs font-bold">You</Text>
-                <View className="w-1.5 h-1.5 bg-border rounded-full" />
-                <Text className="text-text-muted text-xs font-bold">
-                  {songs.length} Tracks
-                </Text>
-              </View>
-            </View>
+  <Text className="mb-2 text-[10px] font-black uppercase tracking-[0.4em] text-accent-primary">
+    Playlist
+  </Text>
+  <Text
+    numberOfLines={2}
+    className="text-center text-3xl font-black uppercase italic tracking-tighter text-text-primary"
+  >
+    {playlistMeta.name}
+  </Text>
+  <Text
+    numberOfLines={2}
+    className="mt-2 max-w-xs text-center text-sm font-medium text-text-secondary"
+  >
+    {playlistMeta.description || "A custom YumeTunes collection."}
+  </Text>
+
+  <View className="mt-3 flex-row items-center justify-center gap-2.5">
+    <Text
+      numberOfLines={1}
+      className="shrink-0 text-xs font-bold text-text-primary"
+    >
+      You
+    </Text>
+    <View className="h-1.5 w-1.5 rounded-full bg-border" />
+    <Text
+      numberOfLines={1}
+      className="shrink-0 text-xs font-bold text-text-muted"
+    >
+      {songs.length} {songs.length === 1 ? "Track" : "Tracks"}
+    </Text>
+  </View>
+</View>
 
             {/* 2. ACTION ROW */}
-            <View className="px-6 py-4 flex-row items-center gap-4 border-b border-border/50 bg-background-primary">
+            <View className="flex-row items-center gap-4 border-b border-border/50 bg-background-primary px-6 py-4">
               <Pressable
                 onPress={() => playQueue(songs, 0)}
                 disabled={songs.length === 0}
-                className={`w-14 h-14 bg-accent-primary rounded-full items-center justify-center active:scale-95 ${
-                  songs.length === 0 ? 'opacity-50' : ''
+                className={`h-14 w-14 items-center justify-center rounded-full bg-accent-primary active:scale-95 ${
+                  songs.length === 0 ? "opacity-50" : ""
                 }`}
               >
                 <Ionicons
                   name="play"
                   size={28}
-                  color="#000"
+                  color={colors["--bg-primary"]}
                   style={{ marginLeft: 3 }}
                 />
               </Pressable>
@@ -191,29 +317,20 @@ const PlaylistPage: React.FC = () => {
                 }}
               />
 
-              <View className="ml-auto flex-row items-center gap-2">
-                <Pressable
-                  onPress={() => setModalMode('edit')}
-                  className="p-3 rounded-full bg-background-secondary border border-border active:bg-background-hover"
-                >
-                  <Ionicons name="create-outline" size={20} color="#9ca3af" />
-                </Pressable>
-
-                <Pressable
-                  onPress={() => setModalMode('delete')}
-                  className="p-3 rounded-full bg-background-secondary border border-border active:bg-red-500/10"
-                >
-                  <Ionicons name="trash-outline" size={20} color="#f87171" />
-                </Pressable>
+              <View className="ml-auto">
+                <OptionsButton
+                  variant="surface"
+                  onPress={handlePlaylistMenu}
+                />
               </View>
             </View>
 
             {/* 3. TABLE HEADER */}
-            <View className="flex-row items-center gap-3 px-6 py-3 border-b border-border mb-2">
-              <Text className="w-7 text-center text-text-muted text-[10px] font-black uppercase tracking-widest">
+            <View className="mb-2 flex-row items-center gap-3 border-b border-border px-6 py-3">
+              <Text className="w-7 text-center text-[10px] font-black uppercase tracking-widest text-text-muted">
                 #
               </Text>
-              <Text className="flex-1 text-text-muted text-[10px] font-black uppercase tracking-widest">
+              <Text className="flex-1 text-[10px] font-black uppercase tracking-widest text-text-muted">
                 Title
               </Text>
               <View className="w-8" />
@@ -221,49 +338,20 @@ const PlaylistPage: React.FC = () => {
           </View>
         }
         ListEmptyComponent={
-          <View className="items-center justify-center py-20 gap-3">
+          <View className="items-center justify-center gap-3 py-20">
             <Ionicons
               name="musical-notes-outline"
               size={56}
-              color="#6b7280"
+              color={colors["--txt-muted"]}
               style={{ opacity: 0.3 }}
             />
-            <Text className="text-text-muted font-bold text-sm tracking-widest uppercase">
+            <Text className="text-sm font-bold uppercase tracking-widest text-text-muted">
               This playlist is empty
             </Text>
           </View>
         }
       />
-
-      <PlaylistModal
-        isOpen={Boolean(modalMode)}
-        onClose={() => setModalMode(null)}
-        initialView={modalMode || 'edit'}
-        playlist={playlistMeta}
-        onSuccess={(result?: unknown) => {
-          if (modalMode === 'edit' && result && typeof result === 'object') {
-            const updated = result as {
-              name?: string;
-              description?: string | null;
-            };
-            setPlaylistMeta((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    name: updated.name ?? prev.name,
-                    description:
-                      updated.description !== undefined
-                        ? updated.description
-                        : prev.description,
-                  }
-                : prev
-            );
-          } else if (modalMode === 'delete') {
-            router.replace('/');
-          }
-        }}
-      />
-    </View>
+    </Animated.View>
   );
 };
 

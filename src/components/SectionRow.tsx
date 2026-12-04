@@ -40,7 +40,9 @@ export default function SectionRow({
     <View className="mb-2">
       {/* Header */}
       <View className="mb-3 flex-row items-end justify-between px-4">
-        <Text className="text-xl font-black tracking-tight text-text-primary">
+        <Text
+          numberOfLines={1} 
+          className="min-w-0 flex-1 text-xl font-black tracking-tight text-text-primary">
           {title}
         </Text>
       </View>

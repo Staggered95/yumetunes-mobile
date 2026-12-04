@@ -27,11 +27,13 @@ import { useSongs } from "@/context/SongContext";
 import { useTheme } from "@/context/ThemeContext";
 import LiveLyrics from "@/minicomps/LiveLyrics";
 import MediaControllers from "@/minicomps/MediaControllerIcons";
-import OptionsMenu from "@/minicomps/OptionsMenu";
+import OptionsButton from "@/minicomps/OptionsButton";
+import { useActionSheet } from "@/context/ActionSheetContext";
 import ProgressBar from "@/minicomps/ProgressBar";
 import ScrollingText from "@/minicomps/ScrollingText";
 import { LyricLine, Song } from "@/types";
 import { getMediaUrl, parseLRC } from "@/utils";
+
 
 interface FullscreenPlayerProps {
   isOpen: boolean;
@@ -60,6 +62,8 @@ export default function FullscreenPlayer({
   const { queue, currentIndex, playQueue } = useSongs();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+
+  const { openSongMenu } = useActionSheet();
 
   const [shouldRender, setShouldRender] = useState(isOpen);
   const [activeTab, setActiveTab] = useState<"queue" | "lyrics">("queue");
@@ -339,7 +343,7 @@ export default function FullscreenPlayer({
             </Text>
           </View>
 
-          <OptionsMenu song={song} className="bg-background-secondary/80" />
+          <OptionsButton variant="surface" onPress={() => openSongMenu(song)} />
         </View>
 
         {/* Progress Bar */}
