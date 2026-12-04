@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Text, View } from "react-native";
+import { Animated, Easing, ScrollView, Text, View } from "react-native";
 
 interface ScrollingTextProps {
   text: string;
@@ -54,27 +54,43 @@ export default function ScrollingText({
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
       className="w-full overflow-hidden"
     >
-      {/* Hidden measurer to get true single-line width */}
-      <Text
-        numberOfLines={1}
-        onLayout={(e) => setTextWidth(e.nativeEvent.layout.width)}
-        className={`absolute opacity-0 ${className}`}
-        style={{ width: 9999 }}
+      {/* Hidden measurer inside horizontal ScrollView to get true single-line width */}
+      <ScrollView
+        horizontal
+        pointerEvents="none"
+        showsHorizontalScrollIndicator={false}
+        style={{ position: "absolute", opacity: 0, height: 0 }}
       >
-        {text}
-      </Text>
+        <Text
+          numberOfLines={1}
+          onLayout={(e) => {
+            const w = Math.ceil(e.nativeEvent.layout.width);
+            if (w !== textWidth) setTextWidth(w);
+          }}
+          className={className}
+        >
+          {text}
+        </Text>
+      </ScrollView>
 
       {isOverflowing ? (
         <Animated.View
-          style={{ transform: [{ translateX }] }}
-          className="flex-row"
+          style={{
+            flexDirection: "row",
+            width: textWidth * 2 + GAP,
+            transform: [{ translateX }],
+          }}
         >
-          <Text numberOfLines={1} className={className}>
+          <Text
+            numberOfLines={1}
+            style={{ width: textWidth }}
+            className={className}
+          >
             {text}
           </Text>
           <Text
             numberOfLines={1}
-            style={{ marginLeft: GAP }}
+            style={{ width: textWidth, marginLeft: GAP }}
             className={className}
           >
             {text}
