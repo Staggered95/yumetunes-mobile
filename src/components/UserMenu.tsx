@@ -126,7 +126,7 @@ export default function UserMenu({ user, onLogoutClick }: UserMenuProps) {
                   size={16}
                   color={colors["--txt-secondary"]}
                 />
-                <Text className="text-sm font-medium text-text-primary">
+                <Text numberOfLines={1} className="text-sm font-medium text-text-primary">
                   View Profile
                 </Text>
               </Pressable>
@@ -140,7 +140,7 @@ export default function UserMenu({ user, onLogoutClick }: UserMenuProps) {
                   size={16}
                   color={colors["--txt-secondary"]}
                 />
-                <Text className="text-sm font-medium text-text-primary">
+                <Text numberOfLines={1} className="text-sm font-medium text-text-primary">
                   Account Settings
                 </Text>
               </Pressable>
@@ -154,7 +154,7 @@ export default function UserMenu({ user, onLogoutClick }: UserMenuProps) {
                   size={16}
                   color={colors["--txt-secondary"]}
                 />
-                <Text className="text-sm font-medium text-text-primary">
+                <Text numberOfLines={1} className="text-sm font-medium text-text-primary">
                   Contact Us
                 </Text>
               </Pressable>
