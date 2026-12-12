@@ -16,6 +16,8 @@ export interface UsePaginationOptions {
 
 export interface UsePaginationResult<T> {
   data: T[];
+  total: number | null;
+  meta: Record<string, unknown> | null;
   setData: React.Dispatch<React.SetStateAction<T[]>>;
   loading: boolean;
   isLoadingMore: boolean;
@@ -25,6 +27,7 @@ export interface UsePaginationResult<T> {
   loadNextPage: () => void;
   refresh: () => void;
 }
+
 
 export const usePagination = <T>(
   endpoint: string | null,
@@ -76,6 +79,24 @@ export const usePagination = <T>(
     () => infiniteData?.pages.flatMap((page) => page?.data ?? []) ?? [],
     [infiniteData]
   );
+
+  const firstPage = infiniteData?.pages[0] as
+    | (PaginatedResponse<T> & {
+        pagination?: { total?: number };
+        [key: string]: unknown;
+      })
+    | undefined;
+
+  const total =
+    typeof firstPage?.pagination?.total === "number"
+      ? firstPage.pagination.total
+      : null;
+
+  const meta = useMemo(() => {
+    if (!firstPage) return null;
+    const { data: _d, pagination: _p, success: _s, ...rest } = firstPage;
+    return Object.keys(rest).length > 0 ? rest : null;
+  }, [firstPage]);
 
   const setData: React.Dispatch<React.SetStateAction<T[]>> = useCallback(
     (updater) => {
@@ -133,6 +154,8 @@ export const usePagination = <T>(
 
   return {
     data,
+    total,
+    meta,
     setData,
     loading: isLoading || isFetchingNextPage,
     isLoadingMore: isFetchingNextPage,
