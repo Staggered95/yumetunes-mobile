@@ -52,8 +52,10 @@ const ArtistPage: React.FC = () => {
         const encodedName = encodeURIComponent(artistName);
 
         const [songsRes, detailsRes] = await Promise.all([
-            api.get<ApiResponse<Song[]>>(`/songs/artist/${encodedName}`),
-            api.get<ApiResponse<ArtistDetailsData>>(`/artists/${encodedName}`),
+          api.get<ApiResponse<Song[]>>(`/songs/artist/${encodedName}`, {
+            params: { slim: true },
+          }),
+          api.get<ApiResponse<ArtistDetailsData>>(`/artists/${encodedName}`),
         ]);
 
         setData({

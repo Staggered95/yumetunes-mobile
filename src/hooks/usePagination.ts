@@ -26,6 +26,7 @@ export interface UsePaginationResult<T> {
   error: string | null;
   loadNextPage: () => void;
   refresh: () => void;
+  fetchAll: (options?: { limit?: number }) => Promise<T[]>;
 }
 
 
@@ -142,6 +143,37 @@ export const usePagination = <T>(
     refetch();
   }, [refetch]);
 
+  const fetchAll = useCallback(
+    async ({ limit: batchLimit = 500 }: { limit?: number } = {}) => {
+      if (!endpoint) return [];
+      if (!hasNextPage && data.length > 0) {
+        return data;
+      }
+
+      const parsedParams = JSON.parse(serializedParams) as Record<
+        string,
+        unknown
+      >;
+      const allItems: T[] = [];
+      let currentPage = 1;
+      let more = true;
+
+      while (more && currentPage <= 20) {
+        const response = await api.get<PaginatedResponse<T>>(endpoint, {
+          params: { ...parsedParams, page: currentPage, limit: batchLimit },
+        });
+        const pageItems = response.data?.data ?? [];
+        allItems.push(...pageItems);
+        more =
+          Boolean(response.data?.pagination?.hasMore) && pageItems.length > 0;
+        currentPage += 1;
+      }
+
+      return allItems;
+    },
+    [endpoint, hasNextPage, data, serializedParams]
+  );
+
   const error = useMemo(() => {
     if (!queryError) return null;
     if (axios.isAxiosError(queryError)) {
@@ -164,5 +196,6 @@ export const usePagination = <T>(
     error,
     loadNextPage,
     refresh,
+    fetchAll,
   };
 };

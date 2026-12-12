@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { View, Text, FlatList, Pressable, Image } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -39,7 +39,7 @@ const CollectionPage: React.FC = () => {
 
   const slug = Array.isArray(rawSlug) ? rawSlug[0] : rawSlug;
 
-  const { playQueue, playShuffledQueue } = useSongs();
+  const { playQueue, playShuffledQueue, appendToQueue } = useSongs();
 
   const params = useMemo(() => ({ slim: true }), []);
 
@@ -53,10 +53,50 @@ const CollectionPage: React.FC = () => {
     error,
     loadNextPage,
     refresh,
+    fetchAll,
   } = usePagination<Song>(slug ? `/collections/${slug}` : null, params, slug);
   console.log("COLLECTION DEBUG:", { slug, meta, songsCount: songs.length, error });
 
   const collection = meta?.collection as CollectionMeta | undefined;
+
+  const [isShuffling, setIsShuffling] = useState(false);
+
+const handlePlayFrom = useCallback(
+  async (startIndex = 0) => {
+    if (songs.length === 0) return;
+    const sessionId = playQueue(songs, startIndex);
+
+    if (hasMore) {
+      try {
+        const allSongs = await fetchAll();
+        appendToQueue(allSongs, sessionId);
+      } catch (err) {
+        console.warn("Failed to append remaining collection tracks:", err);
+      }
+    }
+  },
+  [songs, hasMore, playQueue, fetchAll, appendToQueue]
+);
+
+const handleShuffleAll = useCallback(async () => {
+  if (songs.length === 0 || isShuffling) return;
+
+  if (!hasMore) {
+    playShuffledQueue(songs);
+    return;
+  }
+
+  setIsShuffling(true);
+  try {
+    const allSongs = await fetchAll();
+    playShuffledQueue(allSongs.length > 0 ? allSongs : songs);
+  } catch (err) {
+    console.warn("Failed to fetch full collection shuffle queue:", err);
+    playShuffledQueue(songs);
+  } finally {
+    setIsShuffling(false);
+  }
+}, [songs, isShuffling, hasMore, fetchAll, playShuffledQueue]);
 
   const handleLoadMore = useCallback(() => {
     if (!loading && hasMore) {
@@ -218,21 +258,15 @@ const CollectionPage: React.FC = () => {
           {songs.length > 0 && (
             <View className="flex-row items-center gap-4">
               <Pressable
-                onPress={() => playQueue(songs, 0)}
-                className="w-12 h-12 bg-accent-primary rounded-full items-center justify-center active:scale-95"
-              >
-                <Ionicons
-                  name="play"
-                  size={24}
-                  color="#000"
-                  style={{ marginLeft: 3 }}
-                />
-              </Pressable>
+  onPress={() => handlePlayFrom(0)}
+  className="w-12 h-12 bg-accent-primary rounded-full items-center justify-center active:scale-95"
+>
+  <Ionicons name="play" size={24} color="#000" style={{ marginLeft: 3 }} />
+</Pressable>
 
-              <ShuffleButton
-                variant="action"
-                onPress={() => playShuffledQueue(songs)}
-              />
+              <View className={isShuffling ? "opacity-60" : ""}>
+  <ShuffleButton variant="action" onPress={handleShuffleAll} />
+</View>
             </View>
           )}
         </View>

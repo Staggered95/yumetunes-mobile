@@ -17,9 +17,11 @@ interface SongContextValue {
   queue: Song[];
   currentIndex: number;
   currentSong: Song | null;
+  isDetailsLoading: boolean;
   isShuffle: boolean;
-  playQueue: (newQueue: Song[], startingIndex?: number) => void;
-  playShuffledQueue: (newSongs: Song[]) => void;
+  playQueue: (newQueue: Song[], startingIndex?: number) => number | null;
+  playShuffledQueue: (newSongs: Song[]) => number | null;
+  appendToQueue: (moreSongs: Song[], sessionId?: number | null) => void;
   nextSong: (isManualSkip?: boolean) => void;
   prevSong: (isManualSkip?: boolean) => void;
   toggleShuffle: () => void;
@@ -45,17 +47,80 @@ export const SongProvider = ({ children }: { children: React.ReactNode }) => {
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
   const [currentIndex, setCurrentIndex] = useState<number>(-1);
 
+  // Lazy detail cache & state (lyrics, tags, etc.)
+  const detailsCacheRef = useRef(new Map<number | string, Song>());
+  const [currentSongDetails, setCurrentSongDetails] = useState<Song | null>(
+    null
+  );
+  const [isDetailsLoading, setIsDetailsLoading] = useState<boolean>(false);
+
   // Refs keep callbacks pure and free of nested setState calls (React Compiler safe)
   const queueRef = useRef<Song[]>([]);
   const originalQueueRef = useRef<Song[]>([]);
   const currentIndexRef = useRef<number>(-1);
   const isShuffleRef = useRef<boolean>(false);
+  const queueSessionRef = useRef<number>(0);
   const lastHandledEndedRef = useRef<number>(0);
 
   const { isLoggedIn } = useAuth();
   const { endedCount, playSong, getPositionSnapshot } = usePlayback();
 
-  const currentSong = queue[currentIndex] ?? null;
+  const rawCurrentSong = queue[currentIndex] ?? null;
+  const currentSongId = rawCurrentSong?.id ?? null;
+
+  const currentSong = useMemo(() => {
+    if (!rawCurrentSong) return null;
+    const cached = detailsCacheRef.current.get(rawCurrentSong.id);
+    const details =
+      currentSongDetails?.id === rawCurrentSong.id
+        ? currentSongDetails
+        : cached;
+    return details ? { ...rawCurrentSong, ...details } : rawCurrentSong;
+  }, [rawCurrentSong, currentSongDetails]);
+
+  // Fetch full song details (lyrics, tags, etc.) lazily whenever the active track changes
+  useEffect(() => {
+    if (!currentSongId) {
+      setCurrentSongDetails(null);
+      setIsDetailsLoading(false);
+      return;
+    }
+
+    const cached = detailsCacheRef.current.get(currentSongId);
+    if (cached) {
+      setCurrentSongDetails(cached);
+      setIsDetailsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setCurrentSongDetails(null);
+    setIsDetailsLoading(true);
+
+    api
+      .get<{ success?: boolean; data?: Song }>(`/songs/${currentSongId}`, {
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        if (data?.success && data.data) {
+          detailsCacheRef.current.set(currentSongId, data.data);
+          setCurrentSongDetails(data.data);
+        }
+      })
+      .catch((err) => {
+        if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
+          return;
+        }
+        console.warn("Failed to fetch song details:", err);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsDetailsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [currentSongId]);
 
   const updateQueueState = useCallback(
     (nextQueue: Song[], nextIndex: number) => {
@@ -111,9 +176,13 @@ export const SongProvider = ({ children }: { children: React.ReactNode }) => {
 
   const playQueue = useCallback(
     (newQueue: Song[], startingIndex = 0) => {
-      if (!newQueue.length) return;
-      const safeIndex = Math.max(0, Math.min(startingIndex, newQueue.length - 1));
+      if (!newQueue.length) return null;
+      const safeIndex = Math.max(
+        0,
+        Math.min(startingIndex, newQueue.length - 1)
+      );
 
+      queueSessionRef.current += 1;
       originalQueueRef.current = newQueue;
       isShuffleRef.current = false;
       setOriginalQueue(newQueue);
@@ -121,14 +190,16 @@ export const SongProvider = ({ children }: { children: React.ReactNode }) => {
       updateQueueState(newQueue, safeIndex);
 
       startTrack(newQueue[safeIndex]);
+      return queueSessionRef.current;
     },
     [startTrack, updateQueueState]
   );
 
   const playShuffledQueue = useCallback(
     (newSongs: Song[]) => {
-      if (!newSongs.length) return;
+      if (!newSongs.length) return null;
 
+      queueSessionRef.current += 1;
       const shuffled = shuffleArray(newSongs);
       originalQueueRef.current = newSongs;
       isShuffleRef.current = true;
@@ -138,8 +209,49 @@ export const SongProvider = ({ children }: { children: React.ReactNode }) => {
       updateQueueState(shuffled, 0);
 
       startTrack(shuffled[0]);
+      return queueSessionRef.current;
     },
     [startTrack, updateQueueState]
+  );
+
+  // Appends remaining paginated tracks to the active queue without interrupting playback
+  const appendToQueue = useCallback(
+    (moreSongs: Song[], sessionId?: number | null) => {
+      if (!moreSongs?.length) return;
+      if (
+        sessionId !== undefined &&
+        sessionId !== null &&
+        sessionId !== queueSessionRef.current
+      ) {
+        return;
+      }
+
+      const existingOriginalIds = new Set(
+        originalQueueRef.current.map((s) => s.id)
+      );
+      const originalAdditions = moreSongs.filter(
+        (s) => !existingOriginalIds.has(s.id)
+      );
+      if (originalAdditions.length > 0) {
+        const nextOriginal = [...originalQueueRef.current, ...originalAdditions];
+        originalQueueRef.current = nextOriginal;
+        setOriginalQueue(nextOriginal);
+      }
+
+      const existingQueueIds = new Set(queueRef.current.map((s) => s.id));
+      const queueAdditions = moreSongs.filter(
+        (s) => !existingQueueIds.has(s.id)
+      );
+      if (queueAdditions.length > 0) {
+        const toAppend = isShuffleRef.current
+          ? shuffleArray(queueAdditions)
+          : queueAdditions;
+        const nextQueue = [...queueRef.current, ...toAppend];
+        queueRef.current = nextQueue;
+        setQueue(nextQueue);
+      }
+    },
+    []
   );
 
   const addToQueue = useCallback(
@@ -296,9 +408,11 @@ export const SongProvider = ({ children }: { children: React.ReactNode }) => {
       queue,
       currentIndex,
       currentSong,
+      isDetailsLoading,
       isShuffle,
       playQueue,
       playShuffledQueue,
+      appendToQueue,
       nextSong,
       prevSong,
       toggleShuffle,
@@ -310,9 +424,11 @@ export const SongProvider = ({ children }: { children: React.ReactNode }) => {
       queue,
       currentIndex,
       currentSong,
+      isDetailsLoading,
       isShuffle,
       playQueue,
       playShuffledQueue,
+      appendToQueue,
       nextSong,
       prevSong,
       toggleShuffle,

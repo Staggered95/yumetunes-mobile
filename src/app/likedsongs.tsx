@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -24,16 +24,58 @@ const SKELETON_APPEND = Array.from({ length: 5 }, (_, i) => i);
 const LikedSongsPage: React.FC = () => {
   const { isLoggedIn } = useAuth();
   const { userProfile } = useUser();
-  const { playQueue, playShuffledQueue } = useSongs();
-
+  const { playQueue, playShuffledQueue, appendToQueue } = useSongs();
+  
+  const params = useMemo(() => ({ slim: true }), []);
   const {
-    data: songs,
-    loading,
-    hasMore,
-    loadNextPage,
-  } = usePagination<LikedSong>('/user/likedsongs', {}, isLoggedIn);
+  data: songs,
+  total,
+  loading,
+  hasMore,
+  loadNextPage,
+  fetchAll,
+} = usePagination<LikedSong>("/user/likedsongs", params, isLoggedIn);
 
   const { openSongMenu } = useActionSheet();
+
+  const [isShuffling, setIsShuffling] = useState(false);
+
+const handlePlayFrom = useCallback(
+  async (startIndex = 0) => {
+    if (songs.length === 0) return;
+    const sessionId = playQueue(songs, startIndex);
+
+    if (hasMore) {
+      try {
+        const allSongs = await fetchAll();
+        appendToQueue(allSongs, sessionId);
+      } catch (err) {
+        console.warn("Failed to append remaining collection tracks:", err);
+      }
+    }
+  },
+  [songs, hasMore, playQueue, fetchAll, appendToQueue]
+);
+
+const handleShuffleAll = useCallback(async () => {
+  if (songs.length === 0 || isShuffling) return;
+
+  if (!hasMore) {
+    playShuffledQueue(songs);
+    return;
+  }
+
+  setIsShuffling(true);
+  try {
+    const allSongs = await fetchAll();
+    playShuffledQueue(allSongs.length > 0 ? allSongs : songs);
+  } catch (err) {
+    console.warn("Failed to fetch full collection shuffle queue:", err);
+    playShuffledQueue(songs);
+  } finally {
+    setIsShuffling(false);
+  }
+}, [songs, isShuffling, hasMore, fetchAll, playShuffledQueue]);
 
   const handleLoadMore = useCallback(() => {
     if (!loading && hasMore) {
@@ -44,7 +86,7 @@ const LikedSongsPage: React.FC = () => {
   const renderSong = useCallback(
     ({ item, index }: { item: LikedSong; index: number }) => (
       <Pressable
-        onPress={() => playQueue(songs, index)}
+        onPress={() => handlePlayFrom(index)}
         className="flex-row items-center gap-3 px-4 py-2.5 mx-2 rounded-2xl active:bg-background-secondary"
       >
         {/* Index */}
@@ -84,7 +126,7 @@ const LikedSongsPage: React.FC = () => {
         </View>
       </Pressable>
     ),
-    [songs, playQueue]
+    [handlePlayFrom, openSongMenu]
   );
 
   if (loading && songs.length === 0) {
@@ -137,9 +179,7 @@ const LikedSongsPage: React.FC = () => {
           {/* 2. ACTION BAR */}
           <View className="px-6 py-4 flex-row items-center gap-5 border-b border-border/50 bg-background-primary">
             <Pressable
-              onPress={() => {
-                if (songs.length > 0) playQueue(songs, 0);
-              }}
+              onPress={() => handlePlayFrom(0)}
               className="w-14 h-14 bg-accent-primary rounded-full items-center justify-center active:scale-95"
             >
               <Ionicons
@@ -150,12 +190,9 @@ const LikedSongsPage: React.FC = () => {
               />
             </Pressable>
 
-            <ShuffleButton
-              variant="action"
-              onPress={() => {
-                if (songs.length > 0) playShuffledQueue(songs);
-              }}
-            />
+            <View className={isShuffling ? "opacity-60" : ""}>
+  <ShuffleButton variant="action" onPress={handleShuffleAll} />
+</View>
           </View>
 
           {/* 3. TABLE HEADER */}

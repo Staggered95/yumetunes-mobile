@@ -42,7 +42,8 @@ export default function AnimePage() {
       setLoading(true);
       try {
         const { data } = await api.get(
-          `/songs/anime/${encodeURIComponent(title)}`
+          `/songs/anime/${encodeURIComponent(title)}`,
+          { params: { slim: true } }
         );
         const rawList = data.data || data;
         const validSongs: Song[] = Array.isArray(rawList) ? rawList : [];
