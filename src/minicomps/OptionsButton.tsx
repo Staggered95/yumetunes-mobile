@@ -13,27 +13,27 @@ interface OptionsButtonProps {
 export default function OptionsButton({
   onPress,
   variant = "ghost",
-  size = 20,
+  size,
   style,
 }: OptionsButtonProps) {
   const { colors } = useTheme();
 
+  const isOverlay = variant === "overlay";
+  const iconSize = size ?? (isOverlay ? 15 : 20);
+  const iconColor = isOverlay ? "#FFFFFF" : colors["--txt-secondary"];
+
   const backgroundColor =
-    variant === "overlay"
-      ? `${colors["--bg-primary"]}BF` // ~75% opacity hex
-      : variant === "surface"
-        ? colors["--bg-secondary"]
-        : "transparent";
+    variant === "surface" ? colors["--bg-secondary"] : "transparent";
 
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={8}
+      hitSlop={isOverlay ? 10 : 8}
       accessibilityLabel="More options"
       style={[
         {
           backgroundColor,
-          padding: variant === "overlay" ? 4 : 8,
+          padding: isOverlay ? 2 : 8,
           borderRadius: 9999,
         },
         style,
@@ -42,8 +42,17 @@ export default function OptionsButton({
     >
       <Feather
         name="more-vertical"
-        size={size}
-        color={colors["--txt-secondary"]}
+        size={iconSize}
+        color={iconColor}
+        style={
+          isOverlay
+            ? {
+                textShadowColor: "rgba(0, 0, 0, 0.85)",
+                textShadowOffset: { width: 0, height: 1 },
+                textShadowRadius: 4,
+              }
+            : undefined
+        }
       />
     </Pressable>
   );
