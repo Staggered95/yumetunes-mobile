@@ -4,7 +4,7 @@ import HeroCarousel, { HomeBanner } from "@/components/HeroCarousel";
 import Animated, { FadeIn } from "react-native-reanimated";
 import SkeletonBox from "@/minicomps/loading/SkeletonBox";
 import SectionRow from "@/components/SectionRow";
-import TagChips from "@/components/TagChips";
+import TagChips, { TagItem } from "@/components/TagChips";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useUser } from "@/context/UserContext";
@@ -19,6 +19,7 @@ interface PublicHomeData {
   latest: Song[];
   quotes: HomeQuote[];
   banners: HomeBanner[];
+  tags: TagItem[];
 }
 
 interface PrivateHomeData {
@@ -47,6 +48,7 @@ export default function HomePage() {
         latest: data.data?.latest || [],
         quotes: data.data?.quotes || [],
         banners: data.data?.banners || [],
+        tags: data.data?.tags || [],
       };
     },
     staleTime: 1000 * 60 * 5, // 5 min
@@ -104,7 +106,10 @@ export default function HomePage() {
           )}
         </View>
 
-        <TagChips />
+        <TagChips
+          tags={publicData?.tags ?? []}
+          isLoading={isPublicLoading}
+        />
 
         <GreetingHeader
           isLoggedIn={isLoggedIn}
