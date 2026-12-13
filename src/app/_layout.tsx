@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import AnimatedSplash from "@/components/AnimationSplash";
+import UpdateModal from "@/components/UpdateModal";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AppShell from "@/layout/AppShell";
 import { AuthProvider } from "@/context/AuthContext";
@@ -57,6 +58,7 @@ export default function RootLayout() {
               <PlaybackProvider>
                 <SongProvider>
                   <ThemeProvider>
+                  <UpdateModal />
                     <ToastProvider>
                       <ActionSheetProvider>
                         <AppShell />
